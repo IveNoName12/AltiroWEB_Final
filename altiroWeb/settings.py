@@ -28,7 +28,7 @@ SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "django-insecure-dev-only-chang
 DEBUG = os.environ.get("DJANGO_DEBUG", "False").lower() in ("1", "true", "yes")
 
 _hosts = os.environ.get("DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost,*")
-ALLOWED_HOSTS = [h.strip() for h in _hosts.split(",") if h.strip()]
+ALLOWED_HOSTS = [".vercel.app", "altiro-web12.vercel.app"]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
