@@ -70,7 +70,7 @@ DJANGO_ALLOWED_HOSTS="127.0.0.1,localhost"
 | Rol | Correo | Contraseña |
 | --- | --- | --- |
 | Cliente | `correo@gmail.com` | `1234` |
-| Maestro | `kurex.dexul@gmail.com` | `1234` |
+| Maestro | `carlos.maestro@gmail.com` | `1234` |
 | Curador / Moderador | `moderador@altiro.local` | `AlTiro-moderador-123!` |
 | Admin Comercial | `comercial@altiro.local` | `AlTiro-comercial-123!` |
 | Maestro Demo SEC | `maestro@altiro.local` | `AlTiro-demo-123!` |
