@@ -7,3 +7,5 @@ venv/
 staticfiles/
 *.log
 .DS_Store
+.vercel
+.env*
