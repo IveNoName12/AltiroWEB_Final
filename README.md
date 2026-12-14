@@ -67,14 +67,28 @@ DJANGO_ALLOWED_HOSTS="127.0.0.1,localhost"
 
 ## Despliegue en Vercel
 
-El proyecto incluye `vercel.json` y `build_files.sh`. Durante la compilación Vercel
-instala las dependencias y ejecuta `collectstatic`, y `/static/...` se sirve desde
-`staticfiles/`. Configura al menos estas variables en el proyecto de Vercel:
+El proyecto incluye `vercel.json`. Durante la compilación Vercel ejecuta las
+migraciones y `collectstatic`; `/static/...` se sirve desde `staticfiles/`.
+Conecta Neon al proyecto y configura estas variables en Production:
 
 ```text
+DATABASE_URL="URL PostgreSQL proporcionada por Neon"
 DJANGO_SECRET_KEY="una-clave-larga-y-secreta"
 DJANGO_DEBUG="False"
 DJANGO_ALLOWED_HOSTS=".vercel.app,tu-dominio.com"
+```
+
+La aplicación requiere una base PostgreSQL en Vercel y falla explícitamente si no
+recibe `DATABASE_URL` o `POSTGRES_URL`; no usa SQLite efímero en producción. Para
+importar un respaldo, primero comprueba que la base destino no tenga cuentas y
+ejecuta `loaddata` manualmente una sola vez. No agregues `usuarios.json` al
+repositorio: contiene datos de cuentas.
+
+Desde la raíz del proyecto, el fixture `usuarios.json` se puede cargar excluyendo
+los tipos de contenido, permisos y sesiones generados por Django:
+
+```powershell
+python manage.py loaddata --exclude=contenttypes.contenttype --exclude=auth.permission --exclude=sessions.session usuarios.json
 ```
 
 ## Cuentas de prueba (`manage.py seed`)

@@ -5,7 +5,9 @@ Configuración mediante variables de entorno (sin secretos en el repositorio).
 
 import os
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, unquote, urlparse
+
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -83,21 +85,47 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "altiroWeb.wsgi.application"
 
+
+def _database_config_from_url(database_url: str) -> dict:
+    parsed = urlparse(database_url)
+    if parsed.scheme not in ("postgres", "postgresql") or not parsed.hostname:
+        raise ImproperlyConfigured(
+            "DATABASE_URL debe ser una URL válida de PostgreSQL."
+        )
+
+    database_name = unquote(parsed.path.lstrip("/"))
+    if not database_name:
+        raise ImproperlyConfigured("DATABASE_URL debe incluir el nombre de la base.")
+
+    try:
+        port = parsed.port or 5432
+    except ValueError as exc:
+        raise ImproperlyConfigured("DATABASE_URL contiene un puerto inválido.") from exc
+
+    query = parse_qs(parsed.query)
+    options = {
+        key: values[-1]
+        for key, values in query.items()
+        if key in {"channel_binding", "connect_timeout", "sslmode"}
+    }
+    options.setdefault("sslmode", "require")
+
+    return {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": database_name,
+        "USER": unquote(parsed.username or ""),
+        "PASSWORD": unquote(parsed.password or ""),
+        "HOST": parsed.hostname,
+        "PORT": port,
+        "CONN_MAX_AGE": 0,
+        "CONN_HEALTH_CHECKS": True,
+        "OPTIONS": options,
+    }
+
+
 DATABASE_URL = os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")
 if DATABASE_URL:
-    parsed = urlparse(DATABASE_URL)
-    DATABASES = {
-        "default": {
-            "ENGINE": "django.db.backends.postgresql",
-            "NAME": parsed.path.lstrip("/"),
-            "USER": parsed.username or "",
-            "PASSWORD": parsed.password or "",
-            "HOST": parsed.hostname or "",
-            "PORT": parsed.port or "5432",
-            "CONN_MAX_AGE": 600,
-            "OPTIONS": {"sslmode": "require"},
-        }
-    }
+    DATABASES = {"default": _database_config_from_url(DATABASE_URL)}
 elif os.environ.get("POSTGRES_DB"):
     DATABASES = {
         "default": {
@@ -109,6 +137,10 @@ elif os.environ.get("POSTGRES_DB"):
             "PORT": os.environ.get("POSTGRES_PORT", "5432"),
         }
     }
+elif os.environ.get("VERCEL") == "1":
+    raise ImproperlyConfigured(
+        "Configura DATABASE_URL o POSTGRES_URL en las variables de entorno de Vercel."
+    )
 else:
     DATABASES = {
         "default": {

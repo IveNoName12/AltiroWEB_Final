@@ -2,6 +2,7 @@
 *.pyc
 __pycache__/
 db.sqlite3
+usuarios.json
 .venv/
 venv/
 staticfiles/
