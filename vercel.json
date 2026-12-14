@@ -1,0 +1,19 @@
+{
+  "buildCommand": "bash build_files.sh",
+  "builds": [
+    {
+      "src": "altiroWeb/wsgi.py",
+      "use": "@vercel/python"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/static/(.*)",
+      "dest": "/staticfiles/$1"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "altiroWeb/wsgi.py"
+    }
+  ]
+}

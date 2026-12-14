@@ -65,6 +65,18 @@ DJANGO_DEBUG="False"
 DJANGO_ALLOWED_HOSTS="127.0.0.1,localhost"
 ```
 
+## Despliegue en Vercel
+
+El proyecto incluye `vercel.json` y `build_files.sh`. Durante la compilación Vercel
+instala las dependencias y ejecuta `collectstatic`, y `/static/...` se sirve desde
+`staticfiles/`. Configura al menos estas variables en el proyecto de Vercel:
+
+```text
+DJANGO_SECRET_KEY="una-clave-larga-y-secreta"
+DJANGO_DEBUG="False"
+DJANGO_ALLOWED_HOSTS=".vercel.app,tu-dominio.com"
+```
+
 ## Cuentas de prueba (`manage.py seed`)
 
 | Rol | Correo | Contraseña |

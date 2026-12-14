@@ -25,7 +25,7 @@ def _load_dotenv(env_path: Path) -> None:
 _load_dotenv(BASE_DIR / ".env")
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "django-insecure-dev-only-change-me")
-DEBUG = False
+DEBUG = os.environ.get("DJANGO_DEBUG", "False").lower() in ("1", "true", "yes")
 
 _hosts = os.environ.get("DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost,*")
 ALLOWED_HOSTS = [h.strip() for h in _hosts.split(",") if h.strip()]
