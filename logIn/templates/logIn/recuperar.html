@@ -1,0 +1,22 @@
+{% extends "logIn/base.html" %}
+{% load static %}
+
+{% block title %}Recuperar contraseña{% endblock %}
+{% block card_title %}Recuperar contraseña{% endblock %}
+
+{% block content %}
+    <p style="font-size:14px;color:#475569;margin-bottom:14px;">
+        Ingresa tu correo electrónico y te enviaremos un enlace válido por 60 minutos para restablecer tu clave.
+    </p>
+    <form class="login-form" method="POST" action="{% url 'recuperar_password' %}">
+        {% csrf_token %}
+        <label for="email">Correo electrónico</label>
+        <input type="email" id="email" name="email" value="{{ form.email.value|default:'' }}" required placeholder="usuario@dominio.cl">
+        {% for error in form.email.errors %}<p class="error-msg">{{ error }}</p>{% endfor %}
+
+        <button type="submit" class="btn-login" style="min-height:44px;">Enviar enlace de recuperación</button>
+    </form>
+    <div class="redirect">
+        <p><a href="{% url 'login' %}" class="link">Volver a iniciar sesión</a></p>
+    </div>
+{% endblock %}

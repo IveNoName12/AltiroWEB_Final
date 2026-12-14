@@ -1,0 +1,60 @@
+{% extends 'accounts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Panel del curador · AlTiro{% endblock %}
+{% block role_name %}Curador{% endblock %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="heading">
+  <div>
+    <p class="eyebrow">Curaduría y confianza</p>
+    <h1>Panel del curador</h1>
+    <p>Valida identidad, RUT, antecedentes y licencias SEC antes de habilitar maestros en AlTiro.</p>
+  </div>
+  <a class="button" href="{% url 'admin_curaduria' %}">Revisar pendientes ({{ pendientes }})</a>
+</div>
+
+<div class="cards">
+  <article>
+    <strong>{{ pendientes }}</strong>
+    <span>Pendientes de revisión</span>
+  </article>
+  <article>
+    <strong>{{ observados }}</strong>
+    <span>Observados</span>
+  </article>
+  <article>
+    <strong>{{ maestros }}</strong>
+    <span>Maestros habilitados</span>
+  </article>
+  <article>
+    <strong>{{ eventos }}</strong>
+    <span>Eventos auditados</span>
+  </article>
+</div>
+
+<section id="maestros" class="panel">
+  <h2>Cola de curaduría</h2>
+  <p>Revisa carné, certificado de antecedentes y vigencia SEC de cada postulante.</p>
+  <a class="button secondary" href="{% url 'admin_curaduria' %}">Abrir gestión de postulantes</a>
+</section>
+
+{% if avisos_curador %}
+<section class="panel">
+  <h2>Notificaciones recientes de postulaciones</h2>
+  {% for av in avisos_curador %}
+    <div class="row">
+      <div>
+        <b>{{ av.titulo }}</b>
+        <small>{{ av.mensaje }}</small>
+      </div>
+      <small>{{ av.creado_en|date:'d/m/Y H:i' }}</small>
+    </div>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

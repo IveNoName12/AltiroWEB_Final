@@ -1,0 +1,119 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AlTiro - Encuentra a tu maestro de confianza</title>
+    <link rel="stylesheet" href="{% static 'core/css/style.css' %}">
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="/" class="logo-link">
+                <img src="{% static 'core/assets/logo.png' %}" alt="Inicio AlTiro" class="logo-img">
+            </a>
+            <nav class="nav-links">
+                {% if user.is_authenticated %}
+                    <a href="{% url 'dashboard' %}">Mi panel</a>
+                    <a href="{% url 'dashboard_buscar_maestros' %}">Buscar maestros</a>
+                    <a href="{% url 'join' %}">Ofrecer mis servicios</a>
+                    <a href="{% url 'buzon_correos' %}">Buzón ({{ mail_count }})</a>
+                {% else %}
+                    <a href="{% url 'masters' %}">Buscar maestros</a>
+                    <a href="{% url 'about' %}">Cómo funciona</a>
+                    <a href="{% url 'join' %}">Ofrecer mis servicios</a>
+                {% endif %}
+            </nav>
+            <div class="auth-buttons">
+                {% if user.is_authenticated %}
+                    <span>Bienvenido, {{ user.first_name|default:user.username }}!</span>
+                    <a href="{% url 'logout' %}" class="btn-logout">
+                        <img src="{% static 'core/assets/logout.png' %}" alt="Cerrar sesión" class="logout-icon">
+                    </a>
+                {% else %}
+                    <a href="{% url 'login' %}" class="btn-login">Iniciar sesión</a>
+                    <a href="{% url 'register' %}" class="btn-signup">Crear cuenta</a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <section class="hero-section">
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+            <div class="brand-tag">AlTiro</div>
+            <h1>Maestros <span>AlTiro</span>, sin sustos</h1>
+            <p>Gásfiter, electricistas, piscinas y más. Identidad confirmada, RUT validado y licencia SEC vigente.</p>
+        </div>
+
+        <div class="search-card">
+            <div class="search-card-header">
+                <h3>Encuentra al maestro que necesitas</h3>
+                <span class="badge-verified">Sin comisiones ocultas</span>
+            </div>
+
+            <form action="{% url 'masters' %}" method="GET" class="search-form">
+                <div class="input-group flex-grow">
+                    <label for="oficio">Oficio o problema</label>
+                    <div class="input-with-icon">
+                        <input type="text" id="oficio" name="oficio" placeholder="Ej: Electricista, Gasfitería, Gas y calefont...">
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="comuna">Comuna</label>
+                    <select id="comuna" name="comuna">
+                        <option value="">Todas las comunas</option>
+                        {% for c in comunas %}
+                            <option value="{{ c.pk }}">{{ c.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <button type="submit" class="btn-search">Buscar maestros</button>
+            </form>
+        </div>
+    </section>
+
+    <section class="categories-section">
+        <h2>¿Qué necesitas hoy?</h2>
+        <div class="categories-grid">
+            <a href="{% url 'masters' %}?oficio=Electricidad" class="category-card" style="text-decoration:none;">
+                <div class="cat-icon">⚡</div>
+                <span>Electricidad</span>
+            </a>
+            <a href="{% url 'masters' %}?oficio=Gasfitería" class="category-card" style="text-decoration:none;">
+                <div class="cat-icon">💧</div>
+                <span>Gasfitería</span>
+            </a>
+            <a href="{% url 'masters' %}?oficio=Gas" class="category-card" style="text-decoration:none;">
+                <div class="cat-icon">🔥</div>
+                <span>Gas y calefont</span>
+            </a>
+            <a href="{% url 'masters' %}?oficio=Piscinas" class="category-card" style="text-decoration:none;">
+                <div class="cat-icon">🏊</div>
+                <span>Piscinas</span>
+            </a>
+            <a href="{% url 'masters' %}?oficio=Techumbre" class="category-card" style="text-decoration:none;">
+                <div class="cat-icon">🏠</div>
+                <span>Techumbre</span>
+            </a>
+            <a href="{% url 'masters' %}?oficio=Cerrajería" class="category-card" style="text-decoration:none;">
+                <div class="cat-icon">🔐</div>
+                <span>Cerrajería</span>
+            </a>
+            <a href="{% url 'masters' %}?oficio=Jardinería" class="category-card" style="text-decoration:none;">
+                <div class="cat-icon">🌱</div>
+                <span>Jardinería</span>
+            </a>
+            <a href="{% url 'masters' %}?oficio=Pintura" class="category-card" style="text-decoration:none;">
+                <div class="cat-icon">🖌️</div>
+                <span>Pintura</span>
+            </a>
+        </div>
+    </section>
+
+</body>
+</html>

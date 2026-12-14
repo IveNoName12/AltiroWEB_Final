@@ -1,0 +1,32 @@
+{% extends "logIn/base.html" %}
+{% load static %}
+
+{% block title %}Iniciar sesión{% endblock %}
+{% block card_title %}Iniciar sesión{% endblock %}
+
+{% block content %}
+    <form class="login-form" method="POST" action="{% url 'login' %}">
+        {% csrf_token %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+        {% if form.non_field_errors %}
+            <div class="form-errors">
+                {% for error in form.non_field_errors %}
+                    <p class="error-msg">{{ error }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <label for="email">Correo o usuario</label>
+        <input type="text" id="email" name="email" autocomplete="username" value="{{ form.email.value|default:'' }}" required placeholder="correo@gmail.com">
+
+        <label for="password">Contraseña</label>
+        <input type="password" id="password" name="password" autocomplete="current-password" required>
+
+        <button type="submit" class="btn-login" style="min-height:44px;">Iniciar sesión</button>
+    </form>
+    <div class="redirect" style="display:flex;flex-direction:column;gap:8px;margin-top:14px;">
+        <p><a href="{% url 'recuperar_password' %}" class="link">¿Olvidaste tu contraseña?</a></p>
+        <p>¿No tienes una cuenta? <a href="{% url 'register' %}" class="link">Regístrate aquí</a></p>
+    </div>
+{% endblock %}

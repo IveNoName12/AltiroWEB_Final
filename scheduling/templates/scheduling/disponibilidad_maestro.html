@@ -1,0 +1,97 @@
+{% extends 'accounts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Disponibilidad · AlTiro{% endblock %}
+{% block role_name %}Maestro{% endblock %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'scheduling/css/calendario.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="heading">
+  <div>
+    <p class="eyebrow">Agenda profesional</p>
+    <h1>Disponibilidad</h1>
+    <p>Elige un día y agrega horarios (hora local Chile America/Santiago). Los bloques se muestran en orden cronológico.</p>
+  </div>
+  <a class="button" href="{% url 'requests:agenda_semanal' %}">Agenda semanal</a>
+</div>
+
+<section class="panel">
+  <div class="calendar-header">
+    <h2>{{ nombre_mes }} {{ fecha_seleccionada.year }}</h2>
+    <div class="calendar-nav">
+      <a aria-label="Mes anterior" href="?fecha={{ mes_anterior|date:'Y-m-d' }}">‹</a>
+      <a aria-label="Mes siguiente" href="?fecha={{ mes_siguiente|date:'Y-m-d' }}">›</a>
+    </div>
+  </div>
+  <div class="month-calendar" aria-label="Calendario mensual">
+    {% for dia_semana in dias_semana %}
+      <div class="weekday">{{ dia_semana }}</div>
+    {% endfor %}
+    {% for semana in calendario %}
+      {% for dia in semana %}
+        <a
+          class="calendar-day{% if not dia.mes_actual %} outside-month{% endif %}{% if dia.seleccionado %} selected{% endif %}{% if dia.fecha == hoy %} today{% endif %}"
+          href="?fecha={{ dia.fecha|date:'Y-m-d' }}"
+          {% if dia.seleccionado %}aria-current="date"{% endif %}
+        >
+          <span class="day-number">{{ dia.fecha.day }}</span>
+          {% if dia.cantidad %}
+            <span class="block-count">{{ dia.cantidad }} bloque{{ dia.cantidad|pluralize:"s" }}</span>
+          {% endif %}
+        </a>
+      {% endfor %}
+    {% endfor %}
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Bloques del {{ fecha_seleccionada|date:"d/m/Y" }}</h2>
+  <div class="slot-list">
+    {% for bloque in bloques_dia %}
+      <div class="slot">
+        <div class="slot-time">{{ bloque.inicio|date:"H:i" }} – {{ bloque.fin|date:"H:i" }}</div>
+        <div>
+          <b>{% if bloque.reservado %}Reservado por una solicitud{% else %}Disponible para clientes{% endif %}</b>
+          <small>{{ bloque.inicio|date:"l, d/m/Y" }}</small>
+        </div>
+        {% if bloque.puede_eliminar %}
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="eliminar_bloque">
+            <input type="hidden" name="bloque_id" value="{{ bloque.pk }}">
+            <button type="submit" class="btn-reject">Quitar</button>
+          </form>
+        {% else %}
+          <span class="status">Reservado</span>
+        {% endif %}
+      </div>
+    {% empty %}
+      <p class="muted">No hay horarios para este día.</p>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Agregar horario</h2>
+  <p class="muted">Los horarios no pueden quedar en el pasado ni cruzarse con otro bloque.</p>
+  <form method="post" class="form-disponibilidad">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="campo-grupo">
+      <label for="{{ form.inicio.id_for_label }}">{{ form.inicio.label }}</label>
+      {{ form.inicio }}
+      {% if form.inicio.errors %}<div class="form-errors">{{ form.inicio.errors }}</div>{% endif %}
+    </div>
+    <div class="campo-grupo">
+      <label for="{{ form.fin.id_for_label }}">{{ form.fin.label }}</label>
+      {{ form.fin }}
+      {% if form.fin.errors %}<div class="form-errors">{{ form.fin.errors }}</div>{% endif %}
+    </div>
+    <button class="btn-enviar-solicitud" type="submit">Guardar disponibilidad</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,206 @@
+/* Estilos del módulo de disponibilidad (calendario mensual, bloques y agenda semanal).
+   Se cargan además de accounts/css/dashboard.css, que aporta .panel, .row, .status,
+   .heading, .button, .campo-grupo, .btn-reject y .btn-enviar-solicitud. */
+
+.calendar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.calendar-header h2 {
+    margin: 0;
+    text-transform: capitalize;
+}
+
+.calendar-nav {
+    display: flex;
+    gap: 8px;
+}
+
+.calendar-nav a {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border: 1px solid #d6deea;
+    border-radius: 9px;
+    color: #1769e0;
+    font-size: 20px;
+    text-decoration: none;
+}
+
+.month-calendar {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.month-calendar .weekday {
+    padding: 8px 4px;
+    color: #718096;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.calendar-day {
+    min-height: 62px;
+    padding: 8px;
+    border: 1px solid #e5eaf1;
+    border-radius: 9px;
+    background: #fff;
+    color: #172033;
+    text-decoration: none;
+}
+
+.calendar-day.outside-month {
+    color: #a0aec0;
+    background: #f8fafc;
+}
+
+.calendar-day.selected {
+    border-color: #1769e0;
+    box-shadow: inset 0 0 0 1px #1769e0;
+}
+
+.calendar-day.today .day-number {
+    color: #1769e0;
+    font-weight: 800;
+}
+
+.calendar-day .block-count {
+    display: block;
+    margin-top: 5px;
+    color: #718096;
+    font-size: 11px;
+}
+
+.slot-list {
+    display: grid;
+    gap: 10px;
+}
+
+.slot {
+    display: grid;
+    grid-template-columns: minmax(115px, 160px) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    padding: 14px;
+    border: 1px solid #e5eaf1;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.slot b,
+.slot small {
+    display: block;
+}
+
+.slot small {
+    margin-top: 4px;
+}
+
+.slot-time {
+    color: #1769e0;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.slot form {
+    margin: 0;
+}
+
+/* Formularios del módulo */
+.form-disponibilidad {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    max-width: 460px;
+}
+
+.form-disponibilidad .campo-grupo input[type="time"] {
+    width: 100%;
+    padding: 0.7rem 0.85rem;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background-color: #fff;
+    color: #0f172a;
+    font-family: inherit;
+    font-size: 0.92rem;
+}
+
+.form-disponibilidad .campo-check label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.form-disponibilidad .btn-enviar-solicitud {
+    align-self: flex-start;
+}
+
+.form-acciones {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.form-errors,
+.form-errors ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: #b91c1c;
+    font-size: 0.85rem;
+}
+
+.text-link {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: #1769e0;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.agenda-acciones {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.agenda-acciones form {
+    margin: 0;
+}
+
+@media (max-width: 760px) {
+    .slot {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .slot-time {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 520px) {
+    .calendar-day {
+        min-height: 48px;
+        padding: 5px;
+    }
+
+    .calendar-day .block-count {
+        font-size: 9px;
+    }
+}

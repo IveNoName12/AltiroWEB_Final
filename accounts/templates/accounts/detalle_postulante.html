@@ -1,0 +1,179 @@
+{% extends 'accounts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Detalle de postulante · AlTiro{% endblock %}
+{% block role_name %}Curador{% endblock %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+<main class="detalle-page">
+  <header class="detalle-header">
+    <a class="btn-volver" href="{% url 'admin_curaduria' %}">← Volver a Validar maestros</a>
+    <p class="eyebrow">REVISIÓN DE CURADURÍA</p>
+    <h1>Perfil del postulante</h1>
+  </header>
+
+  <section class="detalle-grid">
+    <article class="tarjeta-perfil">
+      <div class="perfil-cabecera">
+        <div>
+          <h2>{{ perfil.usuario.get_full_name|default:perfil.usuario.username }}</h2>
+          <p class="correo-texto">{{ perfil.usuario.email }} · {% if perfil.rut and perfil.rut|slice:":2" == "P:" %}{{ rut_formateado }}{% else %}RUT: {{ rut_formateado }}{% endif %}</p>
+        </div>
+        <span class="badge-estado estado-{{ perfil.estado_curaduria }}">
+          {{ perfil.get_estado_curaduria_display }}
+        </span>
+      </div>
+
+      <dl class="datos-lista">
+        <div class="dato-fila">
+          <dt>Especialidad</dt>
+          <dd>{{ perfil.especialidad|default:"No especificada" }}</dd>
+        </div>
+        <div class="dato-fila">
+          <dt>Tarifa base</dt>
+          <dd>${{ perfil.tarifa_base }}</dd>
+        </div>
+        <div class="dato-fila">
+          <dt>Requiere SEC</dt>
+          <dd>{% if perfil.requiere_sec %}Sí ({% if perfil.tiene_sec_vigente %}Vigente{% else %}Sin SEC vigente{% endif %}){% else %}No{% endif %}</dd>
+        </div>
+        <div class="dato-fila">
+          <dt>Antecedentes vigentes hasta</dt>
+          <dd>{{ perfil.antecedentes_vence_el|date:"d/m/Y"|default:"No registrado" }}</dd>
+        </div>
+        <div class="dato-fila">
+          <dt>Comunas de cobertura</dt>
+          <dd>{% for c in perfil.comunas.all %}{{ c.nombre }}{% if not forloop.last %}, {% endif %}{% empty %}Sin comunas{% endfor %}</dd>
+        </div>
+        {% if perfil.motivo_curaduria %}
+        <div class="dato-fila">
+          <dt>Última observación / motivo</dt>
+          <dd>{{ perfil.motivo_curaduria }}</dd>
+        </div>
+        {% endif %}
+        <div class="dato-fila">
+          <dt>Descripción</dt>
+          <dd>{{ perfil.descripcion|default:"Sin descripción adicional." }}</dd>
+        </div>
+      </dl>
+
+      <div id="panel-motivo" class="panel-motivo" style="margin-bottom:14px;">
+        <label for="id-motivo-accion" style="display:block;font-weight:700;margin-bottom:6px;">Motivo / Observación (obligatorio para observar, rechazar, suspender o eliminar)</label>
+        <input type="text" id="id-motivo-accion" placeholder="Ej: La foto del carné se ve borrosa o falta certificado SEC..." style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;">
+      </div>
+
+      <div class="acciones-postulante">
+        {% if perfil.estado_curaduria == 'pendiente' or perfil.estado_curaduria == 'observado' %}
+          <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'aprobar' %}" class="form-accion-estado">
+            {% csrf_token %}
+            <input type="hidden" name="motivo" value="">
+            <button type="submit" class="btn-accion btn-aprobar" style="min-height:44px;">Aprobar</button>
+          </form>
+
+          <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'observar' %}" class="form-accion-estado" data-requiere-motivo="true">
+            {% csrf_token %}
+            <input type="hidden" name="motivo" value="">
+            <button type="submit" class="btn-accion btn-suspender" style="min-height:44px;">Observar</button>
+          </form>
+
+          <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'rechazar' %}" class="form-accion-estado" data-requiere-motivo="true">
+            {% csrf_token %}
+            <input type="hidden" name="motivo" value="">
+            <button type="submit" class="btn-accion btn-rechazar" style="min-height:44px;">Rechazar</button>
+          </form>
+
+        {% elif perfil.estado_curaduria == 'aprobado' %}
+          <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'suspender' %}" class="form-accion-estado" data-requiere-motivo="true">
+            {% csrf_token %}
+            <input type="hidden" name="motivo" value="">
+            <button type="submit" class="btn-accion btn-suspender" style="min-height:44px;">Suspender</button>
+          </form>
+
+        {% elif perfil.estado_curaduria == 'rechazado' %}
+          <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'aprobar' %}" class="form-accion-estado">
+            {% csrf_token %}
+            <input type="hidden" name="motivo" value="">
+            <button type="submit" class="btn-accion btn-aprobar" style="min-height:44px;">Aprobar</button>
+          </form>
+          <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'observar' %}" class="form-accion-estado" data-requiere-motivo="true">
+            {% csrf_token %}
+            <input type="hidden" name="motivo" value="">
+            <button type="submit" class="btn-accion btn-suspender" style="min-height:44px;">Observar</button>
+          </form>
+
+        {% elif perfil.estado_curaduria == 'suspendido' %}
+          <form method="post" action="{% url 'cambiar_estado_maestro' perfil.pk 'reintegrar' %}" class="form-accion-estado">
+            {% csrf_token %}
+            <input type="hidden" name="motivo" value="">
+            <button type="submit" class="btn-accion btn-aprobar" style="min-height:44px;">Reintegrar</button>
+          </form>
+        {% endif %}
+      </div>
+    </article>
+
+    <aside class="tarjeta-carnet">
+      <h3>Documentos privados (enlace firmado 5 min)</h3>
+      <p class="ayuda-carnet">Verifica identidad, antecedentes vigentes y licencias SEC.</p>
+
+      {% if perfil.foto_carnet %}
+        <div class="carnet-marco" style="margin-bottom:14px;">
+          <img src="{% url 'ver_documento_privado' 'carnet' perfil.pk %}?token={{ token_carnet }}" alt="Carné" class="carnet-imagen">
+        </div>
+        <a class="enlace-completa" href="{% url 'ver_documento_privado' 'carnet' perfil.pk %}?token={{ token_carnet }}" target="_blank" rel="noopener noreferrer">Abrir carné en pestaña nueva</a>
+      {% else %}
+        <div class="carnet-vacio" style="margin-bottom:14px;">Sin foto de carné adjunta.</div>
+      {% endif %}
+
+      <div style="border-top:1px solid #e2e8f0;padding-top:12px;margin-top:12px;">
+        <strong>Certificado de antecedentes:</strong><br>
+        {% if perfil.certificado_antecedentes %}
+          <a class="enlace-completa" href="{% url 'ver_documento_privado' 'antecedentes' perfil.pk %}?token={{ token_antecedentes }}" target="_blank" rel="noopener noreferrer">Ver certificado de antecedentes</a>
+        {% else %}
+          <span class="muted">No adjuntado</span>
+        {% endif %}
+      </div>
+
+      <div style="border-top:1px solid #e2e8f0;padding-top:12px;margin-top:12px;">
+        <strong>Licencias registradas:</strong>
+        {% for item in licencias_tokens %}
+          <div style="margin-top:8px;">
+            <span>{{ item.licencia.get_tipo_display }} {{ item.licencia.clase }} · {{ item.licencia.numero }} (vence {{ item.licencia.vence_el|date:"d/m/Y" }})</span><br>
+            {% if item.token %}
+              <a class="enlace-completa" href="{% url 'ver_documento_privado' 'licencia' item.licencia.pk %}?token={{ item.token }}" target="_blank" rel="noopener noreferrer">Ver documento licencia</a>
+            {% endif %}
+          </div>
+        {% empty %}
+          <p class="muted">Sin licencias registradas.</p>
+        {% endfor %}
+      </div>
+    </aside>
+  </section>
+</main>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const inputVisible = document.getElementById("id-motivo-accion");
+  const forms = document.querySelectorAll("form.form-accion-estado");
+  if (!inputVisible) return;
+
+  forms.forEach((form) => {
+    const hidden = form.querySelector('input[name="motivo"]');
+    const requiere = form.dataset.requiereMotivo === "true";
+    form.addEventListener("submit", (ev) => {
+      const val = inputVisible.value.trim();
+      if (requiere && !val) {
+        ev.preventDefault();
+        inputVisible.focus();
+        inputVisible.style.borderColor = "#dc2626";
+        return;
+      }
+      if (hidden) hidden.value = val;
+    });
+  });
+});
+</script>
+{% endblock %}

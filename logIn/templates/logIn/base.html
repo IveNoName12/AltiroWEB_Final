@@ -1,0 +1,51 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AlTiro{% endblock %} · AlTiro</title>
+    <link rel="stylesheet" href="{% static 'login/css/style.css' %}">
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="/" class="logo-link">
+                <img src="{% static 'core/assets/logo.png' %}" alt="Inicio AlTiro" class="logo-img">
+            </a>
+            <nav class="nav-links">
+                <a href="{% url 'masters' %}">Buscar maestros</a>
+                <a href="{% url 'about' %}">Cómo funciona</a>
+                <a href="{% url 'join' %}">Ofrecer mis servicios</a>
+            </nav>
+            <div class="auth-buttons">
+                <a href="{% url 'login' %}" class="btn-login">Iniciar sesión</a>
+                <a href="{% url 'register' %}" class="btn-signup">Crear cuenta</a>
+            </div>
+        </div>
+    </header>
+
+    <section class="login-page">
+        <div class="login-container">
+            <div class="login-card">
+                <div class="login-card-header">
+                    <h2>{% block card_title %}Bienvenido a AlTiro{% endblock %}</h2>
+                </div>
+
+                {% if messages %}
+                    <div style="margin-bottom:14px;">
+                        {% for message in messages %}
+                            <p class="error-msg" style="background:#eff6ff;color:#1e3a8a;border:1px solid #93c5fd;padding:10px;border-radius:8px;margin-bottom:8px;">{{ message }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                {% block content %}
+                {% endblock %}
+            </div>
+        </div>
+    </section>
+
+</body>
+</html>

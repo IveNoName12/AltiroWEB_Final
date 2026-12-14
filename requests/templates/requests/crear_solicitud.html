@@ -1,0 +1,86 @@
+{% extends 'accounts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Nueva solicitud · AlTiro{% endblock %}
+{% block role_name %}Cliente{% endblock %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'accounts/css/cliente.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="solicitud-page">
+  <header class="solicitud-header">
+    <div>
+      <p class="solicitud-eyebrow">NUEVA SOLICITUD DE SERVICIO</p>
+      <h1>Solicitar un maestro</h1>
+      <p class="solicitud-subtitulo">El precio publicado queda registrado como referencia oficial de tu solicitud.</p>
+    </div>
+    <a class="btn-volver-panel" href="{% url 'requests:mis_solicitudes' %}">← Mis solicitudes</a>
+  </header>
+
+  <form method="post" class="tarjeta-formulario">
+    {% csrf_token %}
+
+    <div class="campo-grupo">
+      <label for="servicio_id">Servicio requerido</label>
+      <select id="servicio_id" name="servicio_id" required>
+        <option value="">Selecciona un servicio</option>
+        {% for s in servicios %}
+          <option value="{{ s.pk }}" {% if servicio_pre == s.pk|stringformat:"s" %}selected{% endif %}>
+            {{ s.nombre }} (Ref. ${{ s.tarifa_referencial }}){% if s.requiere_sec %} · Exige SEC{% endif %}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="campo-grupo">
+      <label for="comuna_id">Comuna donde se realizará el trabajo</label>
+      <select id="comuna_id" name="comuna_id" required>
+        <option value="">Selecciona tu comuna</option>
+        {% for c in comunas %}
+          <option value="{{ c.pk }}" {% if form_data.comuna_id == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.nombre }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="campo-grupo">
+      <label for="maestro_id">Maestro verificado</label>
+      <select id="maestro_id" name="maestro_id" required>
+        <option value="">Selecciona un maestro habilitado</option>
+        {% for m in maestros %}
+          <option value="{{ m.pk }}" {% if maestro_pre == m.pk|stringformat:"s" %}selected{% endif %}>
+            {{ m.usuario.get_full_name|default:m.usuario.username }} — {{ m.especialidad }} (${{ m.tarifa_base }})
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="campo-grupo">
+      <label for="bloque_id">Bloque horario disponible (opcional)</label>
+      <select id="bloque_id" name="bloque_id">
+        <option value="">Coordinar horario directamente</option>
+        {% for b in bloques_disponibles %}
+          <option value="{{ b.pk }}" {% if bloque_pre == b.pk|stringformat:"s" %}selected{% endif %}>
+            {{ b.maestro.usuario.get_full_name|default:b.maestro.usuario.username }} · {{ b.inicio|date:"d/m/Y H:i" }} - {{ b.fin|date:"H:i" }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="campo-grupo">
+      <label for="direccion">Dirección del servicio (privada hasta que el maestro acepte)</label>
+      <input type="text" id="direccion" name="direccion" value="{{ form_data.direccion|default:'' }}" required placeholder="Ej: Av. Chacabuco 750, Depto 302">
+    </div>
+
+    <div class="campo-grupo">
+      <label for="descripcion">Detalle del problema o trabajo</label>
+      <textarea id="descripcion" name="descripcion" required placeholder="Describe qué necesitas reparar o instalar...">{{ form_data.descripcion|default:'' }}</textarea>
+    </div>
+
+    <div class="acciones-formulario">
+      <button type="submit" class="btn-enviar-solicitud" style="min-height:44px;">Enviar solicitud</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

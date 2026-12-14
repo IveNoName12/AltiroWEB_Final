@@ -1,0 +1,37 @@
+{% extends "logIn/base.html" %}
+{% load static %}
+
+{% block title %}Restablecer contraseña{% endblock %}
+{% block card_title %}Nueva contraseña{% endblock %}
+
+{% block content %}
+    {% if not token_valido %}
+        <div class="form-errors">
+            <p class="error-msg">El enlace de recuperación es inválido, ya fue usado o expiró.</p>
+        </div>
+        <div class="redirect" style="margin-top:16px;">
+            <p><a href="{% url 'recuperar_password' %}" class="link">Solicitar un nuevo enlace</a></p>
+        </div>
+    {% else %}
+        <form class="login-form" method="POST">
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+                <div class="form-errors">
+                    {% for error in form.non_field_errors %}
+                        <p class="error-msg">{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <label for="password">Nueva contraseña (mínimo 8 caracteres)</label>
+            <input type="password" id="password" name="password" autocomplete="new-password" required>
+            {% for error in form.password.errors %}<p class="error-msg">{{ error }}</p>{% endfor %}
+
+            <label for="confirm_password">Confirmar nueva contraseña</label>
+            <input type="password" id="confirm_password" name="confirm_password" autocomplete="new-password" required>
+            {% for error in form.confirm_password.errors %}<p class="error-msg">{{ error }}</p>{% endfor %}
+
+            <button type="submit" class="btn-login" style="min-height:44px;">Guardar nueva contraseña</button>
+        </form>
+    {% endif %}
+{% endblock %}

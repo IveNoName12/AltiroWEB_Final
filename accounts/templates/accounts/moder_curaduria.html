@@ -1,0 +1,57 @@
+{% extends "accounts/dashboard_base.html" %}
+{% load static %}
+
+{% block title %}Validar maestros | AlTiro{% endblock %}
+{% block role_name %}Curador{% endblock %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <span class="eyebrow">CURADURÍA Y VERIFICACIÓN</span>
+  <h1>Validar maestros</h1>
+  <p>Revisa identidad, RUT, antecedentes y licencias SEC antes de habilitar cotizaciones o publicación.</p>
+</div>
+
+<div class="filter-bar">
+  <a href="?estado=pendiente" class="filter-btn {% if estado_filtro == 'pendiente' %}active{% endif %}">Pendientes ({{ pendientes.count }})</a>
+  <a href="?estado=observado" class="filter-btn {% if estado_filtro == 'observado' %}active{% endif %}">Observados ({{ observados.count }})</a>
+  <a href="?estado=aprobado" class="filter-btn {% if estado_filtro == 'aprobado' %}active{% endif %}">Aprobados ({{ aprobados.count }})</a>
+  <a href="?estado=rechazado" class="filter-btn {% if estado_filtro == 'rechazado' %}active{% endif %}">Rechazados ({{ rechazados.count }})</a>
+  <a href="?estado=suspendido" class="filter-btn {% if estado_filtro == 'suspendido' %}active{% endif %}">Suspendidos ({{ suspendidos.count }})</a>
+</div>
+
+<div class="masters-container">
+  <div class="masters-list">
+    {% for m in perfiles %}
+    <a class="postulante-link" href="{% url 'detalle_postulante' m.pk %}">
+      <div class="master-card">
+        <div class="master-info">
+          <h2>{{ m.usuario.get_full_name|default:m.usuario.username }}</h2>
+          <small>{% if m.rut and m.rut|slice:":2" == "P:" %}Pasaporte: {{ m.rut|slice:"2:" }}{% else %}RUT: {{ m.rut|default:"Sin documento" }}{% endif %} · {{ m.usuario.email }}</small>
+        </div>
+
+        <div class="master-details">
+          <div class="detail-row">
+            <strong>Especialidad:</strong>
+            <span>{{ m.especialidad|default:"—" }}</span>
+          </div>
+          <div class="detail-row">
+            <strong>Estado:</strong>
+            <span>{{ m.get_estado_curaduria_display }}</span>
+          </div>
+          <div class="detail-row">
+            <strong>SEC:</strong>
+            <span>{% if m.requiere_sec %}{% if m.tiene_sec_vigente %}Vigente{% else %}Faltante/Vencida{% endif %}{% else %}No aplica{% endif %}</span>
+          </div>
+        </div>
+      </div>
+    </a>
+    {% empty %}
+      <p>No hay perfiles en este estado.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

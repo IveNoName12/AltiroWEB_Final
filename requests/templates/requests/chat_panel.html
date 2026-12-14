@@ -1,0 +1,339 @@
+{% extends 'accounts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Mensajes · AlTiro{% endblock %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="wa-shell {% if tiene_solicitud_param %}wa-shell--chat-open{% endif %}" id="wa-shell" data-resumen-url="{% url 'requests:chat_resumen_json' %}">
+  <aside class="wa-sidebar" aria-label="Conversaciones">
+    <div class="wa-sidebar-head">
+      <div>
+        <p class="eyebrow">MENSAJES PRIVADOS</p>
+        <h1>Conversaciones</h1>
+      </div>
+      <span class="status">{{ conversaciones|length }}</span>
+    </div>
+
+    <div class="wa-search-wrap">
+      <input
+        type="search"
+        id="wa-search-input"
+        class="wa-search-input"
+        placeholder="Buscar por servicio, comuna o nombre..."
+        autocomplete="off"
+      >
+    </div>
+
+    <div class="wa-chat-list" id="wa-chat-list">
+      {% for conv in conversaciones %}
+        <a
+          href="{% url 'requests:chat_solicitud' conv.solicitud.pk %}"
+          class="wa-chat-item {% if activa and activa.solicitud.pk == conv.solicitud.pk %}is-active{% endif %}"
+          data-search="{{ conv.contraparte|lower }} {{ conv.solicitud.servicio.nombre|lower }} {{ conv.solicitud.comuna.nombre|lower }} #{{ conv.solicitud.pk }}"
+          data-conv-id="{{ conv.solicitud.pk }}"
+        >
+          <div class="wa-avatar">{{ conv.iniciales }}</div>
+          <div class="wa-chat-item-body">
+            <div class="wa-chat-item-top">
+              <strong class="wa-chat-item-name">{{ conv.contraparte }}</strong>
+              <time class="wa-chat-item-time" data-time-id="{{ conv.solicitud.pk }}">
+                {% if conv.ultimo_mensaje %}
+                  {{ conv.ultimo_mensaje.creado_en|date:"H:i" }}
+                {% else %}
+                  {{ conv.solicitud.creada_en|date:"d/m" }}
+                {% endif %}
+              </time>
+            </div>
+            <div class="wa-chat-item-sub">
+              <span>#{{ conv.solicitud.pk }} · {{ conv.solicitud.servicio.nombre }}</span>
+            </div>
+            <div class="wa-chat-item-preview" data-preview-id="{{ conv.solicitud.pk }}">
+              {% if conv.ultimo_mensaje %}
+                {% if conv.ultimo_mensaje.autor_id == user.id %}Tú: {% endif %}{{ conv.ultimo_mensaje.contenido|truncatechars:46 }}
+              {% else %}
+                {{ conv.solicitud.get_estado_display }} · Sin mensajes aún
+              {% endif %}
+            </div>
+          </div>
+        </a>
+      {% empty %}
+        <div class="wa-empty-list">
+          <p class="muted">No tienes conversaciones activas todavía.</p>
+          {% if nav_rol != 'maestro' %}
+            <a href="{% url 'requests:crear_solicitud' %}" class="button">Nueva solicitud</a>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </aside>
+
+  <section class="wa-main" aria-label="Conversación activa">
+    {% if activa %}
+      <header class="wa-main-head">
+        <div class="wa-main-head-left">
+          <a href="{% url 'requests:chat_panel' %}" class="wa-mobile-back" title="Volver a conversaciones">←</a>
+          <div class="wa-avatar wa-avatar--lg">{{ activa.iniciales }}</div>
+          <div class="wa-main-identity">
+            <h2>{{ activa.contraparte }}</h2>
+            <p>
+              {{ activa.rol_contraparte }} ·
+              Solicitud #{{ activa.solicitud.pk }} ·
+              {{ activa.solicitud.servicio.nombre }} ({{ activa.solicitud.comuna.nombre }})
+            </p>
+          </div>
+        </div>
+        <div class="wa-main-head-actions">
+          <span class="status">{{ activa.solicitud.get_estado_display }}</span>
+          <a href="{% url 'requests:detalle_solicitud' activa.solicitud.pk %}" class="btn-volver-panel">
+            Ver solicitud
+          </a>
+        </div>
+      </header>
+
+      <div
+        class="wa-thread"
+        id="wa-thread"
+        data-mensajes-url="{% url 'requests:mensajes_json' activa.solicitud.pk %}"
+        data-last-id="{% if activa.ultimo_mensaje %}{{ activa.ultimo_mensaje.pk }}{% else %}0{% endif %}"
+      >
+        <div class="wa-thread-notice">
+          {% if activa.mostrar_contacto %}
+            Conversación directa verificada por AlTiro. Todos los acuerdos de precio se gestionan en la orden.
+          {% else %}
+            Privacidad activa (RQ-16): los datos de contacto y dirección se muestran al aceptar la solicitud.
+          {% endif %}
+        </div>
+
+        {% for m in activa.mensajes %}
+          <article class="wa-msg {% if m.autor_id == user.id %}wa-msg--mine{% else %}wa-msg--theirs{% endif %}" data-msg-id="{{ m.pk }}">
+            {% if m.autor_id != user.id %}
+              <span class="wa-msg-sender">{{ activa.contraparte }}</span>
+            {% endif %}
+            <p class="wa-msg-text">{{ m.contenido|linebreaksbr }}</p>
+            <time class="wa-msg-time">{{ m.creado_en|date:"d/m/Y H:i" }}</time>
+          </article>
+        {% empty %}
+          <div class="wa-thread-empty" id="wa-thread-empty">
+            <p>Envía el primer mensaje para coordinar horario y detalles del trabajo.</p>
+          </div>
+        {% endfor %}
+      </div>
+
+      <p class="wa-composer-error" id="wa-composer-error" hidden></p>
+      <form
+        method="post"
+        action="{% url 'requests:enviar_mensaje' activa.solicitud.pk %}"
+        class="wa-composer"
+        id="wa-composer-form"
+        data-solicitud-id="{{ activa.solicitud.pk }}"
+      >
+        {% csrf_token %}
+        <input type="hidden" name="origen" value="chat">
+        <input
+          type="text"
+          name="contenido"
+          id="wa-composer-input"
+          class="wa-composer-input"
+          required
+          maxlength="1000"
+          autocomplete="off"
+          placeholder="Escribe un mensaje..."
+        >
+        <button type="submit" class="wa-send-btn" id="wa-send-btn">Enviar</button>
+      </form>
+    {% else %}
+      <div class="wa-main-placeholder">
+        <div class="wa-placeholder-card">
+          <p class="eyebrow">CHAT PRIVADO ALTIRO</p>
+          <h2>Selecciona una conversación</h2>
+          <p class="muted">Aquí podrás conversar en tiempo real con tus maestros o clientes sin perder de vista tus solicitudes.</p>
+        </div>
+      </div>
+    {% endif %}
+  </section>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var shell = document.getElementById("wa-shell");
+  var thread = document.getElementById("wa-thread");
+  var form = document.getElementById("wa-composer-form");
+  var input = document.getElementById("wa-composer-input");
+  var sendBtn = document.getElementById("wa-send-btn");
+  var errBox = document.getElementById("wa-composer-error");
+  var searchInput = document.getElementById("wa-search-input");
+
+  if (thread) {
+    thread.scrollTop = thread.scrollHeight;
+  }
+
+  if (searchInput) {
+    searchInput.addEventListener("input", function () {
+      var q = searchInput.value.trim().toLowerCase();
+      document.querySelectorAll(".wa-chat-item").forEach(function (item) {
+        var hay = item.getAttribute("data-search") || "";
+        item.style.display = hay.indexOf(q) !== -1 ? "flex" : "none";
+      });
+    });
+  }
+
+  function showError(msg) {
+    if (!errBox) return;
+    errBox.textContent = msg;
+    errBox.hidden = !msg;
+  }
+
+  function appendBubble(m) {
+    if (!thread || !m || !m.id) return;
+    if (thread.querySelector('[data-msg-id="' + m.id + '"]')) return;
+
+    var emptyBox = document.getElementById("wa-thread-empty");
+    if (emptyBox) emptyBox.remove();
+
+    var nearBottom = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 120;
+    var art = document.createElement("article");
+    art.className = "wa-msg " + (m.es_mio ? "wa-msg--mine" : "wa-msg--theirs");
+    art.setAttribute("data-msg-id", String(m.id));
+
+    if (!m.es_mio && m.autor) {
+      var sender = document.createElement("span");
+      sender.className = "wa-msg-sender";
+      sender.textContent = m.autor;
+      art.appendChild(sender);
+    }
+
+    var p = document.createElement("p");
+    p.className = "wa-msg-text";
+    p.textContent = m.contenido;
+
+    var tm = document.createElement("time");
+    tm.className = "wa-msg-time";
+    tm.textContent = m.hora || "";
+
+    art.appendChild(p);
+    art.appendChild(tm);
+    thread.appendChild(art);
+
+    var curLast = parseInt(thread.getAttribute("data-last-id") || "0", 10);
+    if (m.id > curLast) {
+      thread.setAttribute("data-last-id", String(m.id));
+    }
+    if (m.es_mio || nearBottom) {
+      thread.scrollTop = thread.scrollHeight;
+    }
+  }
+
+  function pollMessages() {
+    if (!thread || document.hidden) return;
+    var url = thread.getAttribute("data-mensajes-url");
+    if (!url) return;
+    var lastId = thread.getAttribute("data-last-id") || "0";
+
+    fetch(url + "?after_id=" + encodeURIComponent(lastId), {
+      headers: { "X-Requested-With": "XMLHttpRequest" },
+      credentials: "same-origin"
+    })
+      .then(function (resp) { return resp.ok ? resp.json() : null; })
+      .then(function (data) {
+        if (!data || !data.ok || !Array.isArray(data.mensajes)) return;
+        data.mensajes.forEach(appendBubble);
+      })
+      .catch(function () {});
+  }
+
+  function pollResumen() {
+    if (!shell || document.hidden) return;
+    var url = shell.getAttribute("data-resumen-url");
+    if (!url) return;
+
+    fetch(url, {
+      headers: { "X-Requested-With": "XMLHttpRequest" },
+      credentials: "same-origin"
+    })
+      .then(function (resp) { return resp.ok ? resp.json() : null; })
+      .then(function (data) {
+        if (!data || !data.ok || !Array.isArray(data.conversaciones)) return;
+        data.conversaciones.forEach(function (c) {
+          var prev = document.querySelector('[data-preview-id="' + c.id + '"]');
+          if (prev) prev.textContent = c.preview;
+          var tm = document.querySelector('[data-time-id="' + c.id + '"]');
+          if (tm) tm.textContent = c.hora;
+        });
+      })
+      .catch(function () {});
+  }
+
+  var isSending = false;
+  if (form && input && thread && window.fetch) {
+    form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var texto = input.value.trim();
+      if (!texto || isSending) return;
+      isSending = true;
+      showError("");
+      if (sendBtn) sendBtn.disabled = true;
+
+      var body = new FormData(form);
+      body.set("ajax", "1");
+
+      fetch(form.getAttribute("action"), {
+        method: "POST",
+        headers: { "X-Requested-With": "XMLHttpRequest" },
+        body: body,
+        credentials: "same-origin"
+      })
+        .then(function (resp) {
+          return resp.json().then(function (data) {
+            return { ok: resp.ok, data: data };
+          });
+        })
+        .then(function (res) {
+          if (!res.ok || !res.data || !res.data.ok) {
+            showError((res.data && res.data.error) || "No se pudo enviar el mensaje. Intenta nuevamente.");
+            return;
+          }
+          var m = res.data.mensaje;
+          m.es_mio = true;
+          appendBubble(m);
+
+          var solId = form.getAttribute("data-solicitud-id");
+          var prev = document.querySelector('[data-preview-id="' + solId + '"]');
+          if (prev) {
+            prev.textContent = "Tú: " + (m.contenido.length > 44 ? m.contenido.slice(0, 43) + "…" : m.contenido);
+          }
+          var tm = document.querySelector('[data-time-id="' + solId + '"]');
+          if (tm && m.hora_corta) {
+            tm.textContent = m.hora_corta;
+          }
+
+          input.value = "";
+          input.focus();
+        })
+        .catch(function () {
+          showError("Error de conexión al enviar el mensaje.");
+        })
+        .finally(function () {
+          isSending = false;
+          if (sendBtn) sendBtn.disabled = false;
+        });
+    });
+  }
+
+  setInterval(function () {
+    pollMessages();
+    pollResumen();
+  }, 2000);
+
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) {
+      pollMessages();
+      pollResumen();
+    }
+  });
+});
+</script>
+{% endblock %}

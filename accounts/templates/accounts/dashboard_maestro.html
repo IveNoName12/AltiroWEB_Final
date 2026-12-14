@@ -1,0 +1,102 @@
+{% extends 'accounts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Panel del maestro · AlTiro{% endblock %}
+{% block role_name %}Maestro{% endblock %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+  <div class="heading">
+    <div>
+      <p class="eyebrow">Área profesional</p>
+      <h1>Hola, {{ usuario.first_name|default:usuario.username }}</h1>
+      <p>Gestiona tus servicios, cobertura comunal, agenda y órdenes sin comisiones.</p>
+    </div>
+    <a class="button" href="{% url 'requests:disponibilidad_maestro' %}">Gestionar disponibilidad</a>
+  </div>
+
+  {% if avisos %}
+  <section class="panel" style="border-left:4px solid #d97706;">
+    <h2>Avisos importantes</h2>
+    {% for aviso in avisos %}
+      <div class="row">
+        <div>
+          <b>{{ aviso.titulo }}</b>
+          <small>{{ aviso.mensaje }}</small>
+        </div>
+        <small>{{ aviso.creado_en|date:'d/m/Y' }}</small>
+      </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  <div class="cards">
+    <article>
+      <strong>{% if perfil and perfil.esta_habilitado %}Habilitado{% else %}Restringido{% endif %}</strong>
+      <span>Estado en catálogo</span>
+    </article>
+    <article>
+      <strong>{{ bloques }}</strong>
+      <span>Bloques disponibles</span>
+    </article>
+    <article>
+      <strong>{{ solicitudes_pendientes|length }}</strong>
+      <span>Solicitudes pendientes</span>
+    </article>
+  </div>
+
+  <section id="perfil" class="panel">
+    <h2>Mi perfil y vigencia</h2>
+    <div class="profile">
+      <div>
+        <b>{{ perfil.especialidad|default:'Sin especialidad' }}</b>
+        <small>Curaduría: {{ perfil.get_estado_curaduria_display|default:'Pendiente' }} · Antecedentes hasta: {{ perfil.antecedentes_vence_el|date:'d/m/Y'|default:'No registrado' }}</small>
+      </div>
+      <a class="button secondary" href="{% url 'maestro_servicios' %}">Editar oferta</a>
+    </div>
+    {% for lic in licencias %}
+      <div class="row">
+        <div>
+          <b>{{ lic.get_tipo_display }} {{ lic.clase }} · N° {{ lic.numero }}</b>
+          <small>Vence el {{ lic.vence_el|date:'d/m/Y' }}</small>
+        </div>
+        <span class="status">{% if lic.esta_vigente %}Vigente{% else %}Vencida{% endif %}</span>
+      </div>
+    {% empty %}
+      <p class="muted">No hay licencias SEC registradas.</p>
+    {% endfor %}
+  </section>
+
+  <section id="solicitudes" class="panel">
+    <h2>Solicitudes pendientes por responder</h2>
+    {% for sol in solicitudes_pendientes %}
+      <div class="row">
+        <div>
+          <b><a href="{% url 'requests:detalle_solicitud' sol.pk %}" style="color:#1769e0;text-decoration:none;">Solicitud #{{ sol.pk }} · {{ sol.servicio.nombre }}</a></b>
+          <small>{{ sol.comuna.nombre }} · ${{ sol.precio_publicado }} (datos del cliente protegidos hasta aceptar)</small>
+        </div>
+        <span class="status">{{ sol.get_estado_display }}</span>
+      </div>
+    {% empty %}
+      <p class="muted">No tienes solicitudes pendientes en este momento.</p>
+    {% endfor %}
+  </section>
+
+  <section id="ordenes" class="panel">
+    <h2>Mis órdenes recientes</h2>
+    {% for orden in ordenes %}
+      <div class="row">
+        <div>
+          <b><a href="{% url 'requests:detalle_solicitud' orden.solicitud_id %}" style="color:#1769e0;text-decoration:none;">Orden #{{ orden.id }} · {{ orden.solicitud.servicio.nombre }}</a></b>
+          <small>{{ orden.cliente.get_full_name|default:orden.cliente.username }} · ${{ orden.precio_final_acordado|default:orden.monto }}</small>
+        </div>
+        <span class="status">{{ orden.get_estado_display }}</span>
+      </div>
+    {% empty %}
+      <p class="muted">Aquí aparecerán tus trabajos aceptados.</p>
+    {% endfor %}
+  </section>
+{% endblock %}

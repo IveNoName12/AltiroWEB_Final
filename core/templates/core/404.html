@@ -1,0 +1,25 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Página no encontrada (404)</title>
+  <link rel="stylesheet" href="{% static 'core/css/404.css' %}">
+</head>
+<body>
+  <main class="error-404-page">
+    <section class="error-404-card">
+      <p class="error-code">404</p>
+      <h1>Esta ruta no existe</h1>
+      <p class="error-desc">
+        La página o el recurso que estás buscando no está disponible o fue movido.
+      </p>
+      <div class="error-actions">
+        <a class="btn-principal" href="{% url 'dashboard' %}">Ir al dashboard</a>
+        <button type="button" class="btn-secundario" onclick="history.back()">Volver atrás</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

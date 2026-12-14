@@ -1,0 +1,77 @@
+{% extends 'masters/base.html' %}
+
+{% block content %}
+<main class="main-container">
+  <nav class="breadcrumbs">
+    <a href="/">Inicio</a> &rsaquo; <a href="{% url 'masters' %}">Buscar maestros</a> &rsaquo; <span>{{ maestro.usuario.get_full_name|default:maestro.usuario.username }}</span>
+  </nav>
+
+  <section class="ficha-hero-card">
+    <div>
+      <h1>{{ maestro.usuario.get_full_name|default:maestro.usuario.username }}</h1>
+      <p class="ficha-especialidad">{{ maestro.especialidad }}</p>
+      <p class="ficha-comunas">
+        Comunas: {% for c in maestro.comunas.all %}{{ c.nombre }}{% if not forloop.last %}, {% endif %}{% empty %}Gran Concepción{% endfor %}
+      </p>
+      <div class="badge-row">
+        <span class="badge-pill badge-pill--verified">Identidad y RUT verificados</span>
+        {% if sec_vigente %}
+          <span class="badge-pill badge-pill--sec">
+            Licencia SEC {{ sec_vigente.clase|default:"Vigente" }} (hasta {{ sec_vigente.vence_el|date:"d/m/Y" }})
+          </span>
+        {% endif %}
+        <span class="badge-pill badge-pill--rating">
+          ★ {{ promedio_nota }} ({{ total_eval }} evaluaciones)
+        </span>
+      </div>
+    </div>
+    <div>
+      <a href="{% url 'requests:crear_solicitud' %}?maestro_id={{ maestro.pk }}" class="btn-signup">Solicitar servicio</a>
+    </div>
+  </section>
+
+  <div class="ficha-grid">
+    <section class="ficha-card">
+      <h2>Servicios y tarifas publicadas</h2>
+      {% for ms in servicios_visibles %}
+        <div class="ficha-row">
+          <div>
+            <strong>{{ ms.servicio.nombre }}</strong><br>
+            <small class="meta-label">{{ ms.get_modalidad_display }}</small>
+          </div>
+          <div style="text-align:right;">
+            <strong>${{ ms.precio }}</strong><br>
+            <a href="{% url 'requests:crear_solicitud' %}?maestro_id={{ maestro.pk }}&servicio_id={{ ms.servicio_id }}" class="ficha-link">Solicitar →</a>
+          </div>
+        </div>
+      {% empty %}
+        <p class="meta-label">Tarifa referencial base: ${{ maestro.tarifa_base }}</p>
+      {% endfor %}
+    </section>
+
+    <section class="ficha-card">
+      <h2>Bloques horarios disponibles</h2>
+      {% for b in bloques_disponibles %}
+        <div class="ficha-row">
+          <span>{{ b.inicio|date:"d/m/Y H:i" }} - {{ b.fin|date:"H:i" }}</span>
+          <a href="{% url 'requests:crear_solicitud' %}?maestro_id={{ maestro.pk }}&bloque_id={{ b.pk }}" class="ficha-link">Reservar</a>
+        </div>
+      {% empty %}
+        <p class="meta-label">No hay bloques publicados en este momento.</p>
+      {% endfor %}
+    </section>
+  </div>
+
+  <section class="ficha-card ficha-card--mt">
+    <h2>Evaluaciones verificadas</h2>
+    {% for ev in evaluaciones %}
+      <div class="ficha-eval-item">
+        <strong>{{ ev.cliente.first_name|default:"Cliente" }}</strong> · ★ {{ ev.nota }}/5
+        <p>{{ ev.comentario|default:"Trabajo realizado conforme." }}</p>
+      </div>
+    {% empty %}
+      <p class="meta-label">Este maestro aún no tiene evaluaciones publicadas.</p>
+    {% endfor %}
+  </section>
+</main>
+{% endblock %}

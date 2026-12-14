@@ -1,0 +1,36 @@
+{% extends 'accounts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Solicitudes recibidas · AlTiro{% endblock %}
+{% block role_name %}Maestro{% endblock %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="heading">
+  <div>
+    <p class="eyebrow">BANDEJA DEL MAESTRO</p>
+    <h1>Solicitudes recibidas</h1>
+    <p>Por privacidad del cliente, sus datos de contacto y dirección se liberan solo tras aceptar.</p>
+  </div>
+</div>
+
+<section class="panel">
+  {% for sol in solicitudes %}
+    <div class="row">
+      <div>
+        <b><a href="{% url 'requests:detalle_solicitud' sol.pk %}" style="color:#1769e0;text-decoration:none;">Solicitud #{{ sol.pk }} · {{ sol.servicio.nombre }}</a></b>
+        <small>{{ sol.comuna.nombre }} · ${{ sol.precio_publicado }} · {{ sol.creada_en|date:"d/m/Y H:i" }}</small>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="status">{{ sol.get_estado_display }}</span>
+        <a href="{% url 'requests:detalle_solicitud' sol.pk %}" class="button secondary" style="margin-top:0;">Gestionar</a>
+      </div>
+    </div>
+  {% empty %}
+    <p class="muted">No has recibido solicitudes todavía.</p>
+  {% endfor %}
+</section>
+{% endblock %}

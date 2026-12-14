@@ -1,0 +1,41 @@
+{% extends 'accounts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Mis solicitudes · AlTiro{% endblock %}
+{% block role_name %}Cliente{% endblock %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'accounts/css/cliente.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="heading">
+  <div>
+    <p class="eyebrow">HISTORIAL DE SOLICITUDES</p>
+    <h1>Mis solicitudes</h1>
+    <p>Revisa el estado, chatea con el maestro o evalúa el trabajo finalizado.</p>
+  </div>
+  <a class="button" href="{% url 'requests:crear_solicitud' %}">Nueva solicitud</a>
+</div>
+
+<section class="panel">
+  {% for sol in solicitudes %}
+    <div class="row">
+      <div>
+        <b><a href="{% url 'requests:detalle_solicitud' sol.pk %}" style="color:#1769e0;text-decoration:none;">Solicitud #{{ sol.pk }} · {{ sol.servicio.nombre }}</a></b>
+        <small>
+          {{ sol.comuna.nombre }} · ${{ sol.precio_publicado }}
+          {% if sol.maestro %} · Maestro: {{ sol.maestro.usuario.get_full_name|default:sol.maestro.usuario.username }}{% endif %}
+          {% if sol.bloque %} · {{ sol.bloque.inicio|date:'d/m/Y H:i' }}{% endif %}
+        </small>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="status">{{ sol.get_estado_display }}</span>
+        <a href="{% url 'requests:detalle_solicitud' sol.pk %}" class="button secondary" style="margin-top:0;">Ver detalle</a>
+      </div>
+    </div>
+  {% empty %}
+    <p class="muted">No tienes solicitudes registradas todavía.</p>
+  {% endfor %}
+</section>
+{% endblock %}

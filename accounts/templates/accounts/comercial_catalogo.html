@@ -1,0 +1,107 @@
+{% extends 'accounts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Catálogo Comercial · AlTiro{% endblock %}
+{% block role_name %}Admin Comercial{% endblock %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="heading">
+  <div>
+    <p class="eyebrow">RQ-12 · CATÁLOGO Y COBERTURA</p>
+    <h1>Gestión de servicios y comunas oficiales</h1>
+    <p>Solo el Administrador Comercial puede crear o habilitar comunas y servicios del catálogo.</p>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;margin-bottom:24px;">
+  <section class="panel">
+    <h2>Agregar comuna oficial</h2>
+    <form method="post" class="tarjeta-formulario" style="padding:0;border:0;box-shadow:none;">
+      {% csrf_token %}
+      <input type="hidden" name="accion" value="crear_comuna">
+      <div class="campo-grupo">
+        <label for="comuna_nombre">Nombre de la comuna</label>
+        <input type="text" id="comuna_nombre" name="nombre" required placeholder="Ej: Coronel">
+      </div>
+      <div class="campo-grupo">
+        <label for="comuna_region">Región</label>
+        <input type="text" id="comuna_region" name="region" value="Biobío">
+      </div>
+      <div class="campo-grupo">
+        <label for="codigo_cut">Código CUT</label>
+        <input type="text" id="codigo_cut" name="codigo_cut" placeholder="08102">
+      </div>
+      <button type="submit" class="btn-enviar-solicitud" style="min-height:44px;">Agregar comuna</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>Agregar servicio al catálogo</h2>
+    <form method="post" class="tarjeta-formulario" style="padding:0;border:0;box-shadow:none;">
+      {% csrf_token %}
+      <input type="hidden" name="accion" value="crear_servicio">
+      <div class="campo-grupo">
+        <label for="srv_nombre">Nombre del servicio</label>
+        <input type="text" id="srv_nombre" name="nombre" required placeholder="Ej: Pintura interior">
+      </div>
+      <div class="campo-grupo">
+        <label for="srv_tarifa">Tarifa referencial ($ CLP)</label>
+        <input type="number" id="srv_tarifa" name="tarifa_referencial" min="0" value="25000" required>
+      </div>
+      <div class="campo-grupo">
+        <label for="srv_desc">Descripción</label>
+        <textarea id="srv_desc" name="descripcion" rows="2"></textarea>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;font-weight:600;">
+        <input type="checkbox" name="requiere_sec" value="1">
+        Requiere licencia SEC vigente
+      </label>
+      <button type="submit" class="btn-enviar-solicitud" style="min-height:44px;">Agregar servicio</button>
+    </form>
+  </section>
+</div>
+
+<section class="panel">
+  <h2>Comunas registradas ({{ comunas|length }})</h2>
+  {% for com in comunas %}
+    <div class="row">
+      <div>
+        <b>{{ com.nombre }}</b>
+        <small>{{ com.region }} {% if com.codigo_cut %}· CUT {{ com.codigo_cut }}{% endif %}</small>
+      </div>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="accion" value="toggle_comuna">
+        <input type="hidden" name="comuna_id" value="{{ com.pk }}">
+        <button type="submit" class="button secondary" style="border:0;cursor:pointer;margin-top:0;">
+          {% if com.activa %}Activa (Desactivar){% else %}Inactiva (Activar){% endif %}
+        </button>
+      </form>
+    </div>
+  {% endfor %}
+</section>
+
+<section class="panel">
+  <h2>Servicios del catálogo ({{ servicios|length }})</h2>
+  {% for srv in servicios %}
+    <div class="row">
+      <div>
+        <b>{{ srv.nombre }}</b>
+        <small>Tarifa ref.: ${{ srv.tarifa_referencial }} · {% if srv.requiere_sec %}Exige SEC{% else %}No exige SEC{% endif %}</small>
+      </div>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="accion" value="toggle_servicio">
+        <input type="hidden" name="servicio_id" value="{{ srv.pk }}">
+        <button type="submit" class="button secondary" style="border:0;cursor:pointer;margin-top:0;">
+          {% if srv.activo %}Activo (Desactivar){% else %}Inactivo (Activar){% endif %}
+        </button>
+      </form>
+    </div>
+  {% endfor %}
+</section>
+{% endblock %}

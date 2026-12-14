@@ -1,0 +1,93 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Panel AlTiro{% endblock %}</title>
+  {% block style %}{% endblock %}
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="logo-link">
+      <img src="{% static 'core/assets/logo.png' %}" alt="Inicio AlTiro" class="logo-img">
+    </a>
+
+    {% if postulacion_pendiente %}
+    <div class="estado-solicitud">
+      <span class="estado-texto">Postulación pendiente de curaduría (1-2 días hábiles)</span>
+    </div>
+    {% endif %}
+
+    <div class="auth-buttons">
+      <a href="{% url 'buzon_correos' %}" class="topbar-mail-pill">
+        Buzón ({{ mail_count }})
+      </a>
+      <span class="topbar-user-name">{{ user.first_name|default:user.username }} {{ user.last_name }}</span>
+      <a href="{% url 'logout' %}" class="btn-logout" title="Cerrar sesión">
+        <img src="{% static 'core/assets/logout.png' %}" alt="Cerrar sesión" class="logout-icon">
+      </a>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <p class="eyebrow">Panel de trabajo</p>
+      <h2>
+        {% if nav_rol == 'maestro' %}Maestro
+        {% elif nav_rol == 'curador' %}Curador
+        {% elif nav_rol == 'admin_comercial' %}Admin Comercial
+        {% elif nav_rol == 'administrador' %}Administrador
+        {% else %}{% block role_name %}Cliente{% endblock %}
+        {% endif %}
+      </h2>
+      <nav aria-label="Menú principal del panel">
+        {% block navigation %}
+          <a href="{% url 'dashboard' %}" class="{% if nav_url_name == 'dashboard' %}active{% endif %}">Resumen</a>
+
+          {% if nav_rol == 'maestro' %}
+            <a href="{% url 'maestro_servicios' %}" class="{% if nav_url_name == 'maestro_servicios' %}active{% endif %}">Mis servicios y comunas</a>
+            <a href="{% url 'requests:disponibilidad_maestro' %}" class="{% if nav_url_name == 'disponibilidad_maestro' %}active{% endif %}">Disponibilidad</a>
+            <a href="{% url 'requests:agenda_semanal' %}" class="{% if nav_url_name == 'agenda_semanal' %}active{% endif %}">Agenda semanal</a>
+            <a href="{% url 'requests:cotizaciones_maestro' %}" class="{% if nav_url_name == 'cotizaciones_maestro' %}active{% endif %}">Solicitudes recibidas</a>
+            <a href="{% url 'requests:chat_panel' %}" class="{% if nav_url_name == 'chat_panel' or nav_url_name == 'chat_solicitud' %}active{% endif %}">Mensajes</a>
+            <a href="{% url 'requests:mis_ordenes' %}" class="{% if nav_url_name == 'mis_ordenes' or nav_url_name == 'detalle_solicitud' %}active{% endif %}">Órdenes</a>
+          {% elif nav_rol == 'curador' or nav_rol == 'administrador' %}
+            <a href="{% url 'admin_curaduria' %}" class="{% if nav_url_name == 'admin_curaduria' or nav_url_name == 'dashboard_curaduria' or nav_url_name == 'detalle_postulante' %}active{% endif %}">Validar maestros</a>
+            {% if nav_rol == 'administrador' %}
+              <a href="{% url 'comercial_catalogo' %}" class="{% if nav_url_name == 'comercial_catalogo' %}active{% endif %}">Catálogo y comunas</a>
+            {% endif %}
+            <a href="/admin/audit/eventoauditoria/">Auditoría</a>
+          {% elif nav_rol == 'admin_comercial' %}
+            <a href="{% url 'comercial_catalogo' %}" class="{% if nav_url_name == 'comercial_catalogo' %}active{% endif %}">Catálogo y comunas</a>
+            <a href="{% url 'masters' %}">Ver directorio público</a>
+          {% else %}
+            <a href="{% url 'dashboard_buscar_maestros' %}" class="{% if nav_url_name == 'dashboard_buscar_maestros' %}active{% endif %}">Buscar maestros</a>
+            <a href="{% url 'requests:mis_solicitudes' %}" class="{% if nav_url_name == 'mis_solicitudes' or nav_url_name == 'detalle_solicitud' %}active{% endif %}">Mis solicitudes</a>
+            <a href="{% url 'requests:crear_solicitud' %}" class="{% if nav_url_name == 'crear_solicitud' %}active{% endif %}">Nueva solicitud</a>
+            <a href="{% url 'requests:chat_panel' %}" class="{% if nav_url_name == 'chat_panel' or nav_url_name == 'chat_solicitud' %}active{% endif %}">Mensajes</a>
+            <a href="{% url 'requests:mis_ordenes' %}" class="{% if nav_url_name == 'mis_ordenes' %}active{% endif %}">Mis órdenes</a>
+            <a href="{% url 'join' %}">Ofrecer mis servicios</a>
+          {% endif %}
+        {% endblock %}
+
+        <a href="{% url 'buzon_correos' %}" class="{% if nav_url_name == 'buzon_correos' %}active{% endif %}">Mi buzón ({{ mail_count }})</a>
+        <a href="{% url 'cuenta_seguridad' %}" class="{% if nav_url_name == 'cuenta_seguridad' %}active{% endif %}">
+          <img src="{% static 'accounts/assets/settings.png' %}" alt="Seguridad" class="settings-icon"> Seguridad y cuenta
+        </a>
+      </nav>
+    </aside>
+    <section class="content">
+      <img src="{% static 'accounts/assets/fondo.png' %}" alt="" class="bckground-img">
+      {% if messages %}
+        <div class="mensajes-lista">
+          {% for message in messages %}
+            <div class="mensaje-item">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </section>
+  </main>
+</body>
+</html>

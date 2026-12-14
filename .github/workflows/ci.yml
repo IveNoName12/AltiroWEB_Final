@@ -1,0 +1,36 @@
+name: CI AlTiro (Django)
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Django system checks and migration consistency
+        env:
+          DJANGO_SECRET_KEY: "ci-test-secret-key-not-for-production"
+          TZ: "America/Santiago"
+        run: |
+          python manage.py check
+          python manage.py makemigrations --check --dry-run
+
+      - name: Run automated test suite
+        env:
+          DJANGO_SECRET_KEY: "ci-test-secret-key-not-for-production"
+          TZ: "America/Santiago"
+        run: python manage.py test

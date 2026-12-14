@@ -1,0 +1,1157 @@
+{% extends 'join/base.html' %}
+{% load static %}
+
+{% block content %}
+
+{% if postulacion_pendiente %}
+    <main class="main-container">
+        <section class="status-state-card">
+            <p class="status-kicker">Estado de postulación · En revisión</p>
+            <h1>Tu postulación ya fue recibida</h1>
+            <p class="status-copy">
+                Nuestro equipo de curaduría está validando tu cédula o pasaporte, certificado de antecedentes y licencia SEC.
+                Te avisaremos por correo y en tu buzón apenas quede aprobada.
+            </p>
+            <img src="{% static 'join/assets/Mapache.png' %}" alt="Postulación en revisión" class="mapache-img">
+            <div class="status-actions">
+                <a href="{% url 'dashboard' %}" class="btn-primary-action">Volver a mi panel</a>
+                <a href="{% url 'buzon_correos' %}" class="btn-secondary-link">Revisar buzón</a>
+            </div>
+        </section>
+    </main>
+{% elif ya_aprobado %}
+    <main class="main-container">
+        <section class="status-state-card">
+            <p class="status-kicker">Estado de perfil · Activo</p>
+            <h1>Tu perfil profesional ya está aprobado en AlTiro</h1>
+            <p class="status-copy">
+                Ya apareces en el catálogo público y puedes administrar tus servicios, tarifas y cobertura desde tu panel.
+            </p>
+            <div class="status-actions">
+                <a href="{% url 'maestro_servicios' %}" class="btn-primary-action">Gestionar mis servicios</a>
+                <a href="{% url 'dashboard' %}" class="btn-secondary-link">Ir a mi panel</a>
+            </div>
+        </section>
+    </main>
+{% else %}
+
+<main class="main-container join-page">
+    <nav class="breadcrumbs" aria-label="Ruta de navegación">
+        <a href="/">Inicio</a>
+        <span aria-hidden="true">›</span>
+        <span>Ofrecer mis servicios</span>
+    </nav>
+
+    <header class="join-page-header">
+        <h1 class="page-title">Postula como maestro verificado en AlTiro</h1>
+        <p class="page-subtitle">
+            Completa tu perfil profesional en 3 pasos. Validamos identidad (RUT o pasaporte), antecedentes y licencia SEC antes de publicar tu ficha.
+        </p>
+    </header>
+
+    {% if perfil and perfil.estado_curaduria == 'observado' %}
+        <div class="status-banner is-warning" role="alert">
+            <strong>Postulación observada por curaduría</strong>
+            <p>{{ perfil.motivo_curaduria|default:"Por favor corrige tus datos y vuelve a enviar tu postulación." }}</p>
+        </div>
+    {% elif perfil and perfil.estado_curaduria == 'rechazado' %}
+        <div class="status-banner is-danger" role="alert">
+            <strong>Postulación rechazada anteriormente</strong>
+            <p>{{ perfil.motivo_curaduria }}</p>
+        </div>
+    {% endif %}
+
+    {% if messages %}
+        <div class="messages-stack">
+            {% for msg in messages %}
+                <div class="status-banner is-info">{{ msg }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <div class="offer-services-grid">
+        <div class="card-box form-card">
+            <form action="{% url 'join' %}" method="POST" enctype="multipart/form-data" id="postulacion-wizard" novalidate>
+                {% csrf_token %}
+
+                {% if form.errors %}
+                    <div class="status-banner is-danger error-summary-box" id="server-error-summary" role="alert">
+                        <strong>Faltan datos por completar o corregir:</strong>
+                        <ul class="error-summary-list">
+                            {% for err in form.non_field_errors %}
+                                <li>{{ err }}</li>
+                            {% endfor %}
+                            {% if form.nombre.errors %}<li><span>Paso 1 · Nombre:</span> {{ form.nombre.errors|join:", " }}</li>{% endif %}
+                            {% if form.apellido.errors %}<li><span>Paso 1 · Apellido:</span> {{ form.apellido.errors|join:", " }}</li>{% endif %}
+                            {% if form.rut.errors %}<li><span>Paso 1 · Documento de identidad:</span> {{ form.rut.errors|join:", " }}</li>{% endif %}
+                            {% if form.telefono.errors %}<li><span>Paso 1 · Teléfono:</span> {{ form.telefono.errors|join:", " }}</li>{% endif %}
+                            {% if form.correo.errors %}<li><span>Paso 1 · Correo electrónico:</span> {{ form.correo.errors|join:", " }}</li>{% endif %}
+                            {% if form.direccion.errors %}<li><span>Paso 1 · Dirección particular:</span> {{ form.direccion.errors|join:", " }}</li>{% endif %}
+                            {% if form.especialidad.errors %}<li><span>Paso 2 · Especialidad principal:</span> {{ form.especialidad.errors|join:", " }}</li>{% endif %}
+                            {% if form.tarifa_base.errors %}<li><span>Paso 2 · Tarifa base:</span> {{ form.tarifa_base.errors|join:", " }}</li>{% endif %}
+                            {% if form.servicios.errors %}<li><span>Paso 2 · Servicios:</span> {{ form.servicios.errors|join:", " }}</li>{% endif %}
+                            {% if form.comunas.errors %}<li><span>Paso 2 · Comunas:</span> {{ form.comunas.errors|join:", " }}</li>{% endif %}
+                            {% if form.foto_carne.errors %}<li><span>Paso 3 · Foto de documento / carné:</span> {{ form.foto_carne.errors|join:", " }}</li>{% endif %}
+                            {% if form.certificado_antecedentes.errors %}<li><span>Paso 3 · Certificado de antecedentes:</span> {{ form.certificado_antecedentes.errors|join:", " }}</li>{% endif %}
+                            {% if form.antecedentes_vence_el.errors %}<li><span>Paso 3 · Vigencia de antecedentes:</span> {{ form.antecedentes_vence_el.errors|join:", " }}</li>{% endif %}
+                            {% if form.sec_numero.errors %}<li><span>Paso 3 · Número de licencia SEC:</span> {{ form.sec_numero.errors|join:", " }}</li>{% endif %}
+                            {% if form.sec_vence_el.errors %}<li><span>Paso 3 · Vencimiento SEC:</span> {{ form.sec_vence_el.errors|join:", " }}</li>{% endif %}
+                            {% if form.archivo_sec.errors %}<li><span>Paso 3 · Documento licencia SEC:</span> {{ form.archivo_sec.errors|join:", " }}</li>{% endif %}
+                        </ul>
+                    </div>
+                {% endif %}
+
+                <div class="status-banner is-danger error-summary-box" id="client-error-summary" role="alert" hidden>
+                    <strong id="client-error-title">Revisa los campos marcados en rojo antes de enviar:</strong>
+                    <ul class="error-summary-list" id="client-error-list"></ul>
+                </div>
+
+                <div class="wizard-toolbar">
+                    <div class="wizard-stepper" role="tablist" aria-label="Pasos de postulación">
+                        <button type="button" class="wizard-tab is-active" data-step-target="1" role="tab" aria-selected="true">
+                            <span class="wizard-tab-num">01</span>
+                            <span class="wizard-tab-label">Identidad y contacto</span>
+                            <span class="wizard-tab-err" data-step-err="1" hidden></span>
+                        </button>
+                        <button type="button" class="wizard-tab" data-step-target="2" role="tab" aria-selected="false">
+                            <span class="wizard-tab-num">02</span>
+                            <span class="wizard-tab-label">Oficio y cobertura</span>
+                            <span class="wizard-tab-err" data-step-err="2" hidden></span>
+                        </button>
+                        <button type="button" class="wizard-tab" data-step-target="3" role="tab" aria-selected="false">
+                            <span class="wizard-tab-num">03</span>
+                            <span class="wizard-tab-label">Documentación</span>
+                            <span class="wizard-tab-err" data-step-err="3" hidden></span>
+                        </button>
+                    </div>
+                    <button type="button" class="btn-view-all-toggle" id="toggle-all-steps">Ver todo</button>
+                </div>
+
+                <!-- Paso 1: Identidad y contacto -->
+                <fieldset class="wizard-step is-active" data-step="1" data-has-error="{% if form.nombre.errors or form.apellido.errors or form.rut.errors or form.telefono.errors or form.correo.errors or form.direccion.errors %}1{% else %}0{% endif %}">
+                    <div class="step-header">
+                        <div>
+                            <p class="step-kicker">Paso 1 de 3</p>
+                            <h2 class="step-title">Identidad y contacto</h2>
+                        </div>
+                        <p class="step-desc">Datos personales para validar tu identidad ante el equipo de curaduría.</p>
+                    </div>
+
+                    <div class="form-grid-2">
+                        <div class="form-group {% if form.nombre.errors %}is-field-invalid{% endif %}" data-field-group="nombre">
+                            <label for="nombre">Nombre</label>
+                            <input type="text" id="nombre" name="nombre" value="{{ form_data.nombre|default:'' }}" required maxlength="100" placeholder="Ej: Juan" autocomplete="given-name">
+                            {% for err in form.nombre.errors %}<p class="field-error-text">{{ err }}</p>{% endfor %}
+                        </div>
+
+                        <div class="form-group {% if form.apellido.errors %}is-field-invalid{% endif %}" data-field-group="apellido">
+                            <label for="apellido">Apellido</label>
+                            <input type="text" id="apellido" name="apellido" value="{{ form_data.apellido|default:'' }}" required maxlength="100" placeholder="Ej: Pérez" autocomplete="family-name">
+                            {% for err in form.apellido.errors %}<p class="field-error-text">{{ err }}</p>{% endfor %}
+                        </div>
+
+                        <div class="form-group {% if form.rut.errors %}is-field-invalid{% endif %}" data-field-group="rut">
+                            <div class="doc-label-bar">
+                                <label for="rut" id="rut-field-label">
+                                    {% if form_data.tipo_documento == 'pasaporte' %}Número de pasaporte{% else %}RUT chileno (Módulo 11){% endif %}
+                                </label>
+                                <div class="doc-type-switch" role="radiogroup" aria-label="Tipo de documento">
+                                    <label class="doc-type-option {% if form_data.tipo_documento != 'pasaporte' %}is-active{% endif %}">
+                                        <input type="radio" name="tipo_documento" value="rut" {% if form_data.tipo_documento != 'pasaporte' %}checked{% endif %}>
+                                        <span>RUT</span>
+                                    </label>
+                                    <label class="doc-type-option {% if form_data.tipo_documento == 'pasaporte' %}is-active{% endif %}">
+                                        <input type="radio" name="tipo_documento" value="pasaporte" {% if form_data.tipo_documento == 'pasaporte' %}checked{% endif %}>
+                                        <span>Pasaporte</span>
+                                    </label>
+                                </div>
+                            </div>
+                            <input type="text" id="rut" name="rut" value="{{ form_data.rut|default:'' }}" required maxlength="12" placeholder="{% if form_data.tipo_documento == 'pasaporte' %}Ej: AB123456{% else %}18.456.789-K{% endif %}" inputmode="text" autocomplete="off">
+                            <p class="field-hint" id="rut-live-hint">
+                                {% if form_data.tipo_documento == 'pasaporte' %}Pasaporte extranjero (6 a 12 caracteres).{% else %}Máx. 12 caracteres (ej. 18.456.789-K).{% endif %}
+                            </p>
+                            {% for err in form.rut.errors %}<p class="field-error-text">{{ err }}</p>{% endfor %}
+                        </div>
+
+                        <div class="form-group {% if form.telefono.errors %}is-field-invalid{% endif %}" data-field-group="telefono">
+                            <label for="telefono">Teléfono de contacto</label>
+                            <input type="tel" id="telefono" name="telefono" value="{{ form_data.telefono|default:'' }}" required maxlength="9" inputmode="numeric" placeholder="912345678" autocomplete="tel">
+                            <p class="field-hint">Solo 8 o 9 dígitos chilenos (máx. 9 caracteres).</p>
+                            {% for err in form.telefono.errors %}<p class="field-error-text">{{ err }}</p>{% endfor %}
+                        </div>
+
+                        <div class="form-group {% if form.correo.errors %}is-field-invalid{% endif %}" data-field-group="correo">
+                            <label for="correo">Correo electrónico</label>
+                            <input type="email" id="correo" name="correo" value="{{ form_data.correo|default:'' }}" required maxlength="150" placeholder="maestro@dominio.cl" autocomplete="email">
+                            {% for err in form.correo.errors %}<p class="field-error-text">{{ err }}</p>{% endfor %}
+                        </div>
+
+                        <div class="form-group {% if form.direccion.errors %}is-field-invalid{% endif %}" data-field-group="direccion">
+                            <label for="direccion">Dirección particular</label>
+                            <input type="text" id="direccion" name="direccion" value="{{ form_data.direccion|default:'' }}" required maxlength="200" placeholder="Av. O'Higgins 450" autocomplete="street-address">
+                            <p class="field-hint">Incluye calle y número. Solo para validación interna.</p>
+                            {% for err in form.direccion.errors %}<p class="field-error-text">{{ err }}</p>{% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="wizard-nav-footer is-end">
+                        <button type="button" class="btn-step-next" data-next-step="2">Continuar a oficio y cobertura</button>
+                    </div>
+                </fieldset>
+
+                <!-- Paso 2: Oficio, servicios y cobertura -->
+                <fieldset class="wizard-step" data-step="2" data-has-error="{% if form.especialidad.errors or form.tarifa_base.errors or form.servicios.errors or form.comunas.errors or form.descripcion.errors %}1{% else %}0{% endif %}">
+                    <div class="step-header">
+                        <div>
+                            <p class="step-kicker">Paso 2 de 3</p>
+                            <h2 class="step-title">Oficio, servicios y cobertura</h2>
+                        </div>
+                        <p class="step-desc">Define tu especialidad visible en el catálogo, tarifa base y comunas donde atiendes.</p>
+                    </div>
+
+                    <div class="form-grid-2">
+                        <div class="form-group {% if form.especialidad.errors %}is-field-invalid{% endif %}" data-field-group="especialidad">
+                            <label for="especialidad">Especialidad principal</label>
+                            <input type="text" id="especialidad" name="especialidad" value="{{ form_data.especialidad|default:'' }}" required maxlength="150" placeholder="Ej: Gasfitería integral, Electricista SEC">
+                            {% for err in form.especialidad.errors %}<p class="field-error-text">{{ err }}</p>{% endfor %}
+                        </div>
+
+                        <div class="form-group {% if form.tarifa_base.errors %}is-field-invalid{% endif %}" data-field-group="tarifa_base">
+                            <label for="tarifa_base">Tarifa base referencial ($ CLP)</label>
+                            <input type="number" id="tarifa_base" name="tarifa_base" min="1000" step="500" value="{{ form_data.tarifa_base|default:'25000' }}" required class="tabular-input">
+                            <p class="field-hint" id="tarifa-live-hint">Valor referencial desde $25.000 CLP.</p>
+                            {% for err in form.tarifa_base.errors %}<p class="field-error-text">{{ err }}</p>{% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="form-group {% if form.servicios.errors %}is-field-invalid{% endif %}" data-field-group="servicios">
+                        <div class="group-label-row">
+                            <label>Servicios que ofreces (del catálogo oficial)</label>
+                            <span class="group-meta" id="servicios-count">0 seleccionados</span>
+                        </div>
+                        <div class="checkbox-grid">
+                            {% for srv in servicios %}
+                                <label class="checkbox-card {% if srv.pk|stringformat:'s' in selected_servicios %}is-selected{% endif %}">
+                                    <input type="checkbox" name="servicios" value="{{ srv.pk }}" data-sec="{% if srv.requiere_sec %}1{% else %}0{% endif %}" {% if srv.pk|stringformat:"s" in selected_servicios %}checked{% endif %}>
+                                    <span class="checkbox-card-text">
+                                        {{ srv.nombre }}{% if srv.requiere_sec %} <span class="sec-inline-note">(SEC)</span>{% endif %}
+                                    </span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                        {% for err in form.servicios.errors %}<p class="field-error-text">{{ err }}</p>{% endfor %}
+                    </div>
+
+                    <div class="form-group {% if form.comunas.errors %}is-field-invalid{% endif %}" data-field-group="comunas">
+                        <div class="group-label-row">
+                            <label>Comunas donde trabajas</label>
+                            <div class="group-actions-inline">
+                                <span class="group-meta" id="comunas-count">0 seleccionadas</span>
+                                <button type="button" class="btn-inline-link" id="toggle-all-comunas">Seleccionar todas</button>
+                            </div>
+                        </div>
+                        <div class="checkbox-grid checkbox-grid-comunas">
+                            {% for com in comunas %}
+                                <label class="checkbox-card {% if com.pk|stringformat:'s' in selected_comunas %}is-selected{% endif %}">
+                                    <input type="checkbox" name="comunas" value="{{ com.pk }}" {% if com.pk|stringformat:"s" in selected_comunas %}checked{% endif %}>
+                                    <span class="checkbox-card-text">{{ com.nombre }}</span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                        {% for err in form.comunas.errors %}<p class="field-error-text">{{ err }}</p>{% endfor %}
+                    </div>
+
+                    <div class="form-group" data-field-group="descripcion">
+                        <label for="descripcion">Experiencia y presentación (opcional)</label>
+                        <textarea id="descripcion" name="descripcion" rows="3" placeholder="Cuenta brevemente tus años de experiencia, herramientas con las que cuentas y tipo de trabajos que realizas.">{{ form_data.descripcion|default:'' }}</textarea>
+                    </div>
+
+                    <div class="wizard-nav-footer">
+                        <button type="button" class="btn-step-prev" data-prev-step="1">Anterior</button>
+                        <button type="button" class="btn-step-next" data-next-step="3">Continuar a documentación</button>
+                    </div>
+                </fieldset>
+
+                <!-- Paso 3: Documentación privada y licencia SEC -->
+                <fieldset class="wizard-step" data-step="3" data-has-error="{% if form.foto_carne.errors or form.certificado_antecedentes.errors or form.antecedentes_vence_el.errors or form.sec_numero.errors or form.sec_vence_el.errors or form.archivo_sec.errors %}1{% else %}0{% endif %}">
+                    <div class="step-header">
+                        <div>
+                            <p class="step-kicker">Paso 3 de 3</p>
+                            <h2 class="step-title">Documentación privada</h2>
+                        </div>
+                        <p class="step-desc">Archivos protegidos (máx. 15 MB). Nunca se muestran públicamente.</p>
+                    </div>
+
+                    <div class="form-grid-2">
+                        <div class="form-group {% if form.foto_carne.errors %}is-field-invalid{% endif %}" data-field-group="foto_carne">
+                            <label for="foto_carne">Foto de cédula / carné o pasaporte</label>
+                            <div class="upload-dropzone {% if tiene_carne %}has-existing{% endif %}" data-upload-zone>
+                                <input type="file" id="foto_carne" name="foto_carne" accept=".jpg,.jpeg,.png,image/jpeg,image/png" class="upload-native-input">
+                                <div class="upload-dropzone-content">
+                                    <span class="upload-svg-wrap" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                    </span>
+                                    <div class="upload-text-stack">
+                                        <span class="upload-cta-title" data-upload-label>{% if tiene_carne %}Archivo cargado · Reemplazar imagen{% else %}Seleccionar foto del documento{% endif %}</span>
+                                        <span class="upload-meta-hint" data-upload-meta>JPG o PNG · Máx. 15 MB</span>
+                                    </div>
+                                </div>
+                            </div>
+                            {% for err in form.foto_carne.errors %}<p class="field-error-text">{{ err }}</p>{% endfor %}
+                        </div>
+
+                        <div class="form-group {% if form.certificado_antecedentes.errors %}is-field-invalid{% endif %}" data-field-group="certificado_antecedentes">
+                            <label for="certificado_antecedentes">Certificado de antecedentes</label>
+                            <div class="upload-dropzone {% if tiene_antecedentes %}has-existing{% endif %}" data-upload-zone>
+                                <input type="file" id="certificado_antecedentes" name="certificado_antecedentes" accept=".pdf,.jpg,.jpeg,.png" class="upload-native-input">
+                                <div class="upload-dropzone-content">
+                                    <span class="upload-svg-wrap" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg>
+                                    </span>
+                                    <div class="upload-text-stack">
+                                        <span class="upload-cta-title" data-upload-label>{% if tiene_antecedentes %}Archivo cargado · Reemplazar archivo{% else %}Seleccionar certificado{% endif %}</span>
+                                        <span class="upload-meta-hint" data-upload-meta>PDF, JPG o PNG · Máx. 15 MB</span>
+                                    </div>
+                                </div>
+                            </div>
+                            {% for err in form.certificado_antecedentes.errors %}<p class="field-error-text">{{ err }}</p>{% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="form-grid-2 form-grid-align-end">
+                        <div class="form-group {% if form.antecedentes_vence_el.errors %}is-field-invalid{% endif %}" data-field-group="antecedentes_vence_el">
+                            <label for="antecedentes_vence_el">Vigencia certificado de antecedentes</label>
+                            <input type="date" id="antecedentes_vence_el" name="antecedentes_vence_el" value="{{ form_data.antecedentes_vence_el|default:'' }}" required>
+                            {% for err in form.antecedentes_vence_el.errors %}<p class="field-error-text">{{ err }}</p>{% endfor %}
+                        </div>
+                        <div class="form-group">
+                            <p class="date-guidance-note">
+                                El certificado debe estar vigente al momento de postular. Puedes obtenerlo en el Registro Civil en formato PDF.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div id="sec-bloque" class="sec-bloque-box">
+                        <div class="sec-bloque-header">
+                            <div>
+                                <h3>Licencia SEC</h3>
+                                <p class="sec-bloque-status" id="sec-status-text">
+                                    Opcional salvo si seleccionas Electricidad o Gas y calefont.
+                                </p>
+                            </div>
+                            <button type="button" class="btn-inline-link" id="toggle-sec-panel" aria-expanded="true">
+                                Ocultar campos SEC
+                            </button>
+                        </div>
+
+                        <div id="sec-fields-body" class="form-grid-2">
+                            <div class="form-group" data-field-group="sec_clase">
+                                <label for="sec_clase">Clase SEC</label>
+                                <input type="text" id="sec_clase" name="sec_clase" maxlength="30" value="{{ form_data.sec_clase|default:'' }}" placeholder="Ej: Clase A, Clase B o Gas Clase 3">
+                            </div>
+
+                            <div class="form-group {% if form.sec_numero.errors %}is-field-invalid{% endif %}" data-field-group="sec_numero">
+                                <label for="sec_numero">Número de licencia SEC</label>
+                                <input type="text" id="sec_numero" name="sec_numero" maxlength="80" value="{{ form_data.sec_numero|default:'' }}" placeholder="Ej: SEC-12345">
+                                {% for err in form.sec_numero.errors %}<p class="field-error-text">{{ err }}</p>{% endfor %}
+                            </div>
+
+                            <div class="form-group {% if form.sec_vence_el.errors %}is-field-invalid{% endif %}" data-field-group="sec_vence_el">
+                                <label for="sec_vence_el">Fecha de vencimiento SEC</label>
+                                <input type="date" id="sec_vence_el" name="sec_vence_el" value="{{ form_data.sec_vence_el|default:'' }}">
+                                {% for err in form.sec_vence_el.errors %}<p class="field-error-text">{{ err }}</p>{% endfor %}
+                            </div>
+
+                            <div class="form-group {% if form.archivo_sec.errors %}is-field-invalid{% endif %}" data-field-group="archivo_sec">
+                                <label for="archivo_sec">Documento licencia SEC</label>
+                                <div class="upload-dropzone {% if tiene_sec %}has-existing{% endif %}" data-upload-zone>
+                                    <input type="file" id="archivo_sec" name="archivo_sec" accept=".pdf,.jpg,.jpeg,.png" class="upload-native-input">
+                                    <div class="upload-dropzone-content">
+                                        <span class="upload-svg-wrap" aria-hidden="true">
+                                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                        </span>
+                                        <div class="upload-text-stack">
+                                            <span class="upload-cta-title" data-upload-label>{% if tiene_sec %}Licencia cargada · Reemplazar{% else %}Adjuntar credencial SEC{% endif %}</span>
+                                            <span class="upload-meta-hint" data-upload-meta>PDF, JPG o PNG · Máx. 15 MB</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% for err in form.archivo_sec.errors %}<p class="field-error-text">{{ err }}</p>{% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="wizard-nav-footer">
+                        <button type="button" class="btn-step-prev" data-prev-step="2">Anterior</button>
+                        <button type="submit" class="btn-submit-primary">Enviar postulación</button>
+                    </div>
+                </fieldset>
+            </form>
+        </div>
+
+        <aside class="card-box info-card">
+            <div class="summary-block">
+                <h2>Resumen de tu postulación</h2>
+                <ul class="summary-checklist" id="live-checklist">
+                    <li class="summary-check-item" data-check="identidad">
+                        <span class="check-indicator" aria-hidden="true"></span>
+                        <div>
+                            <strong>Identidad y contacto</strong>
+                            <span id="summary-identidad-text">Completa nombre, documento y teléfono</span>
+                        </div>
+                    </li>
+                    <li class="summary-check-item" data-check="oficio">
+                        <span class="check-indicator" aria-hidden="true"></span>
+                        <div>
+                            <strong>Oficio y cobertura</strong>
+                            <span id="summary-oficio-text">0 servicios · 0 comunas</span>
+                        </div>
+                    </li>
+                    <li class="summary-check-item" data-check="docs">
+                        <span class="check-indicator" aria-hidden="true"></span>
+                        <div>
+                            <strong>Documentación privada</strong>
+                            <span id="summary-docs-text">Documento, antecedentes y vigencia</span>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+
+            <hr class="divider">
+
+            <div class="trust-block">
+                <h3>Validación transparente</h3>
+                <ul class="trust-list">
+                    <li>Tu documento de identidad (RUT o pasaporte), dirección y antecedentes quedan cifrados para revisión interna y nunca aparecen en el catálogo público.</li>
+                    <li>El equipo de curaduría valida tus antecedentes y licencia SEC antes de activar tu ficha.</li>
+                    <li>Trabajas directo con tus clientes, <strong>sin comisiones por trabajo ni intermediarios</strong>.</li>
+                </ul>
+                <p class="network-proof">
+                    <strong class="tabular-num">{{ total_maestros }}</strong> maestros verificados ya trabajan en AlTiro.
+                </p>
+            </div>
+        </aside>
+    </div>
+</main>
+
+<script>
+(function () {
+    const form = document.getElementById('postulacion-wizard');
+    if (!form) return;
+
+    form.classList.add('wizard-enhanced');
+
+    const steps = Array.from(form.querySelectorAll('.wizard-step'));
+    const tabs = Array.from(form.querySelectorAll('.wizard-tab'));
+    const toggleAllBtn = document.getElementById('toggle-all-steps');
+    const clientSummary = document.getElementById('client-error-summary');
+    const clientSummaryTitle = document.getElementById('client-error-title');
+    const clientSummaryList = document.getElementById('client-error-list');
+
+    const nombreInput = document.getElementById('nombre');
+    const apellidoInput = document.getElementById('apellido');
+    const docRadios = Array.from(form.querySelectorAll('input[name="tipo_documento"]'));
+    const rutLabel = document.getElementById('rut-field-label');
+    const rutInput = document.getElementById('rut');
+    const telefonoInput = document.getElementById('telefono');
+    const correoInput = document.getElementById('correo');
+    const direccionInput = document.getElementById('direccion');
+    const especialidadInput = document.getElementById('especialidad');
+    const tarifaInput = document.getElementById('tarifa_base');
+
+    const servicioChecks = Array.from(form.querySelectorAll('input[name="servicios"]'));
+    const comunaChecks = Array.from(form.querySelectorAll('input[name="comunas"]'));
+    const toggleAllComunasBtn = document.getElementById('toggle-all-comunas');
+
+    const carneInput = document.getElementById('foto_carne');
+    const antInput = document.getElementById('certificado_antecedentes');
+    const antVenceInput = document.getElementById('antecedentes_vence_el');
+    const secBloque = document.getElementById('sec-bloque');
+    const secFieldsBody = document.getElementById('sec-fields-body');
+    const secToggleBtn = document.getElementById('toggle-sec-panel');
+    const secStatusText = document.getElementById('sec-status-text');
+    const secClaseInput = document.getElementById('sec_clase');
+    const secNumeroInput = document.getElementById('sec_numero');
+    const secVenceInput = document.getElementById('sec_vence_el');
+    const secFileInput = document.getElementById('archivo_sec');
+
+    let showAllMode = false;
+    let currentStep = 1;
+    let secManualExpanded = Boolean(
+        (secClaseInput && secClaseInput.value.trim()) ||
+        (secNumeroInput && secNumeroInput.value.trim()) ||
+        (secVenceInput && secVenceInput.value.trim()) ||
+        (secBloque && secBloque.querySelector('.field-error-text'))
+    );
+
+    const hasCarneExisting = Boolean({{ tiene_carne|yesno:"true,false" }});
+    const hasAntExisting = Boolean({{ tiene_antecedentes|yesno:"true,false" }});
+    const hasSecExisting = Boolean({{ tiene_sec|yesno:"true,false" }});
+
+    function getTipoDocumento() {
+        const checked = docRadios.find(function (r) { return r.checked; });
+        return checked ? checked.value : 'rut';
+    }
+
+    function validarRutMod11(valor) {
+        const clean = (valor || '').replace(/[^0-9kK]/g, '').toUpperCase();
+        if (clean.length < 2) return null;
+        const cuerpo = clean.slice(0, -1);
+        const dv = clean.slice(-1);
+        if (!/^\d+$/.test(cuerpo) || cuerpo.length < 6 || cuerpo.length > 8) return false;
+        let suma = 0;
+        let mult = 2;
+        for (let i = cuerpo.length - 1; i >= 0; i -= 1) {
+            suma += parseInt(cuerpo[i], 10) * mult;
+            mult = mult === 7 ? 2 : mult + 1;
+        }
+        const resto = 11 - (suma % 11);
+        const dvEsperado = resto === 11 ? '0' : (resto === 10 ? 'K' : String(resto));
+        return dv === dvEsperado;
+    }
+
+    function formatRutString(raw) {
+        const clean = (raw || '').replace(/[^0-9kK]/g, '').toUpperCase().slice(0, 9);
+        if (clean.length < 2) return clean;
+        const cuerpo = clean.slice(0, -1);
+        const dv = clean.slice(-1);
+        const rev = cuerpo.split('').reverse().join('');
+        const grupos = rev.match(/.{1,3}/g) || [];
+        return grupos.join('.').split('').reverse().join('') + '-' + dv;
+    }
+
+    function validarPasaporte(valor) {
+        const clean = (valor || '').replace(/[\s\-]/g, '').toUpperCase();
+        if (!clean) return null;
+        return /^[A-Z0-9]{6,12}$/.test(clean) && /\d/.test(clean);
+    }
+
+    function enforceDocInputRules(formatOnBlur) {
+        if (!rutInput) return;
+        const tipo = getTipoDocumento();
+        if (tipo === 'pasaporte') {
+            const clean = rutInput.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 12);
+            rutInput.value = clean;
+            rutInput.maxLength = 12;
+        } else {
+            // Máximo 9 caracteres alfanuméricos de RUT (8 dígitos + DV) y máx 12 formateado (18.456.789-K)
+            const rawChars = rutInput.value.replace(/[^0-9kK]/g, '').toUpperCase().slice(0, 9);
+            if (formatOnBlur && rawChars.length >= 2) {
+                rutInput.value = formatRutString(rawChars).slice(0, 12);
+            } else {
+                const cleaned = rutInput.value.replace(/[^0-9kK.\-]/g, '').toUpperCase();
+                // Contar chars alfanuméricos sin exceder 9
+                let alnumCount = 0;
+                let out = '';
+                for (let i = 0; i < cleaned.length; i += 1) {
+                    const ch = cleaned[i];
+                    if (/[0-9K]/.test(ch)) {
+                        if (alnumCount >= 9) continue;
+                        alnumCount += 1;
+                    }
+                    out += ch;
+                }
+                rutInput.value = out.slice(0, 12);
+            }
+            rutInput.maxLength = 12;
+        }
+    }
+
+    function syncDocTypeUI() {
+        const tipo = getTipoDocumento();
+        docRadios.forEach(function (radio) {
+            const pill = radio.closest('.doc-type-option');
+            if (pill) pill.classList.toggle('is-active', radio.checked);
+        });
+        if (rutLabel) {
+            rutLabel.textContent = tipo === 'pasaporte'
+                ? 'Número de pasaporte'
+                : 'RUT chileno (Módulo 11)';
+        }
+        if (rutInput) {
+            rutInput.placeholder = tipo === 'pasaporte' ? 'Ej: AB123456' : '18.456.789-K';
+            rutInput.maxLength = 12;
+        }
+        enforceDocInputRules(false);
+        updateRutHint();
+    }
+
+    function enforceTelefonoRules() {
+        if (!telefonoInput) return;
+        let digits = telefonoInput.value.replace(/\D/g, '');
+        if (digits.startsWith('56') && digits.length >= 10) {
+            digits = digits.slice(2);
+        }
+        telefonoInput.value = digits.slice(0, 9);
+    }
+
+    function updateRutHint() {
+        const hint = document.getElementById('rut-live-hint');
+        if (!hint || !rutInput) return;
+        const tipo = getTipoDocumento();
+        const val = rutInput.value.trim();
+
+        if (!val) {
+            hint.textContent = tipo === 'pasaporte'
+                ? 'Pasaporte extranjero (6 a 12 caracteres alfanuméricos).'
+                : 'Máx. 12 caracteres (ej. 18.456.789-K).';
+            hint.className = 'field-hint';
+            return;
+        }
+
+        if (tipo === 'pasaporte') {
+            const ok = validarPasaporte(val);
+            if (ok === true) {
+                hint.textContent = 'Formato de pasaporte válido (' + val.length + '/12 caracteres).';
+                hint.className = 'field-hint is-valid';
+            } else {
+                hint.textContent = 'Debe tener entre 6 y 12 caracteres alfanuméricos (ej. AB123456).';
+                hint.className = 'field-hint is-warn';
+            }
+            return;
+        }
+
+        const ok = validarRutMod11(val);
+        if (ok === true) {
+            hint.textContent = 'RUT válido.';
+            hint.className = 'field-hint is-valid';
+        } else if (ok === false) {
+            hint.textContent = 'Verifica el dígito verificador del RUT.';
+            hint.className = 'field-hint is-warn';
+        } else {
+            hint.textContent = 'Máx. 12 caracteres (ej. 18.456.789-K).';
+            hint.className = 'field-hint';
+        }
+    }
+
+    function updateTarifaHint() {
+        const hint = document.getElementById('tarifa-live-hint');
+        if (!hint || !tarifaInput) return;
+        const num = parseInt(tarifaInput.value, 10);
+        if (!isNaN(num) && num >= 1000) {
+            hint.textContent = 'Valor referencial desde $' + num.toLocaleString('es-CL') + ' CLP.';
+        } else {
+            hint.textContent = 'Mínimo $1.000 CLP.';
+        }
+    }
+
+    function requiresSec() {
+        const esp = (especialidadInput ? especialidadInput.value : '').toLowerCase();
+        const espSec = /electric|gas|calefont|\bsec\b/.test(esp);
+        const srvSec = servicioChecks.some(function (cb) {
+            return cb.checked && cb.getAttribute('data-sec') === '1';
+        });
+        return espSec || srvSec;
+    }
+
+    function syncSecSection() {
+        const required = requiresSec();
+        if (!secBloque || !secFieldsBody || !secStatusText || !secToggleBtn) return;
+
+        secBloque.classList.toggle('is-required', required);
+        if (required) {
+            secStatusText.textContent = 'Obligatoria para Electricidad o Gas y calefont.';
+            secFieldsBody.hidden = false;
+            secToggleBtn.hidden = true;
+            secToggleBtn.setAttribute('aria-expanded', 'true');
+        } else {
+            secStatusText.textContent = 'Opcional para tu oficio actual (puedes agregarla si cuentas con certificación).';
+            secToggleBtn.hidden = false;
+            secFieldsBody.hidden = !secManualExpanded;
+            secToggleBtn.textContent = secManualExpanded ? 'Ocultar campos SEC' : 'Agregar licencia SEC';
+            secToggleBtn.setAttribute('aria-expanded', String(secManualExpanded));
+        }
+    }
+
+    function syncCheckboxCard(cb) {
+        const card = cb.closest('.checkbox-card');
+        if (card) card.classList.toggle('is-selected', cb.checked);
+    }
+
+    function syncCountsAndSummary() {
+        const srvCount = servicioChecks.filter(function (c) { return c.checked; }).length;
+        const comCount = comunaChecks.filter(function (c) { return c.checked; }).length;
+
+        const srvCountEl = document.getElementById('servicios-count');
+        const comCountEl = document.getElementById('comunas-count');
+        if (srvCountEl) srvCountEl.textContent = srvCount + (srvCount === 1 ? ' seleccionado' : ' seleccionados');
+        if (comCountEl) comCountEl.textContent = comCount + (comCount === 1 ? ' seleccionada' : ' seleccionadas');
+
+        if (toggleAllComunasBtn) {
+            const allSelected = comunaChecks.length > 0 && comCount === comunaChecks.length;
+            toggleAllComunasBtn.textContent = allSelected ? 'Quitar todas' : 'Seleccionar todas';
+        }
+
+        const idComplete = Boolean(
+            nombreInput && nombreInput.value.trim() &&
+            apellidoInput && apellidoInput.value.trim() &&
+            rutInput && rutInput.value.trim() &&
+            telefonoInput && telefonoInput.value.trim().length >= 8 &&
+            correoInput && correoInput.value.trim() &&
+            direccionInput && direccionInput.value.trim()
+        );
+        const oficioComplete = Boolean(
+            especialidadInput && especialidadInput.value.trim() &&
+            tarifaInput && Number(tarifaInput.value) >= 1000 &&
+            srvCount > 0 &&
+            comCount > 0
+        );
+        const carneReady = hasCarneExisting || Boolean(carneInput && carneInput.files && carneInput.files.length > 0);
+        const antReady = hasAntExisting || Boolean(antInput && antInput.files && antInput.files.length > 0);
+        const antDateReady = Boolean(antVenceInput && antVenceInput.value);
+        const docsComplete = carneReady && antReady && antDateReady;
+
+        const idItem = document.querySelector('[data-check="identidad"]');
+        const oficioItem = document.querySelector('[data-check="oficio"]');
+        const docsItem = document.querySelector('[data-check="docs"]');
+
+        if (idItem) idItem.classList.toggle('is-done', idComplete);
+        if (oficioItem) oficioItem.classList.toggle('is-done', oficioComplete);
+        if (docsItem) docsItem.classList.toggle('is-done', docsComplete);
+
+        const idText = document.getElementById('summary-identidad-text');
+        const oficioText = document.getElementById('summary-oficio-text');
+        const docsText = document.getElementById('summary-docs-text');
+
+        if (idText) {
+            const fullName = [nombreInput ? nombreInput.value.trim() : '', apellidoInput ? apellidoInput.value.trim() : ''].filter(Boolean).join(' ');
+            idText.textContent = idComplete ? (fullName + ' · Datos completos') : 'Completa nombre, documento, teléfono y dirección';
+        }
+        if (oficioText) {
+            const esp = especialidadInput && especialidadInput.value.trim() ? especialidadInput.value.trim() + ' · ' : '';
+            oficioText.textContent = esp + srvCount + ' serv. · ' + comCount + ' comunas';
+        }
+        if (docsText) {
+            const readyCount = (carneReady ? 1 : 0) + (antReady ? 1 : 0) + (antDateReady ? 1 : 0);
+            docsText.textContent = docsComplete ? 'Documento y antecedentes listos' : (readyCount + ' de 3 requisitos listos');
+        }
+
+        if (tabs[0]) tabs[0].classList.toggle('is-complete', idComplete);
+        if (tabs[1]) tabs[1].classList.toggle('is-complete', oficioComplete);
+        if (tabs[2]) tabs[2].classList.toggle('is-complete', docsComplete);
+    }
+
+    function setActiveStep(stepNumber, scrollToTop) {
+        currentStep = stepNumber;
+        if (showAllMode) return;
+
+        steps.forEach(function (fs) {
+            const isTarget = Number(fs.getAttribute('data-step')) === stepNumber;
+            fs.classList.toggle('is-active', isTarget);
+        });
+        tabs.forEach(function (tab) {
+            const isTarget = Number(tab.getAttribute('data-step-target')) === stepNumber;
+            tab.classList.toggle('is-active', isTarget);
+            tab.setAttribute('aria-selected', String(isTarget));
+        });
+
+        if (scrollToTop) {
+            const card = form.closest('.form-card');
+            if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
+
+    function setShowAllMode(enabled) {
+        showAllMode = enabled;
+        form.classList.toggle('is-show-all', enabled);
+        if (toggleAllBtn) {
+            toggleAllBtn.textContent = enabled ? 'Ver por pasos' : 'Ver todo';
+        }
+        if (!enabled) {
+            setActiveStep(currentStep, false);
+        }
+    }
+
+    function clearFieldError(fieldKey) {
+        const group = form.querySelector('[data-field-group="' + fieldKey + '"]');
+        if (!group) return;
+        group.classList.remove('is-field-invalid');
+        group.querySelectorAll('.js-field-error').forEach(function (el) { el.remove(); });
+        refreshTabErrorBadges();
+    }
+
+    function refreshTabErrorBadges() {
+        let totalInvalid = 0;
+        steps.forEach(function (fs) {
+            const stepNum = Number(fs.getAttribute('data-step'));
+            const count = fs.querySelectorAll('.form-group.is-field-invalid').length;
+            totalInvalid += count;
+            const tab = form.querySelector('.wizard-tab[data-step-target="' + stepNum + '"]');
+            const badge = form.querySelector('[data-step-err="' + stepNum + '"]');
+            if (tab) tab.classList.toggle('has-error', count > 0);
+            if (badge) {
+                badge.hidden = count === 0;
+                badge.textContent = count > 0 ? String(count) : '';
+            }
+        });
+        if (totalInvalid === 0 && clientSummary) {
+            clientSummary.hidden = true;
+        }
+    }
+
+    function collectAllValidationErrors() {
+        const errors = [];
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        function checkAlpha(inputEl, key, step, label, emptyMsg) {
+            const v = (inputEl ? inputEl.value : '').trim();
+            if (!v) {
+                errors.push({ step: step, key: key, label: label, msg: emptyMsg, focusEl: inputEl });
+            } else if (!/^[a-zA-ZáéíóúÁÉÍÓÚäëïöüÄËÏÖÜñÑ,\s'-]+$/.test(v)) {
+                errors.push({ step: step, key: key, label: label, msg: 'Solo puede contener letras y espacios.', focusEl: inputEl });
+            }
+        }
+
+        checkAlpha(nombreInput, 'nombre', 1, 'Nombre', 'Falta ingresar tu nombre.');
+        checkAlpha(apellidoInput, 'apellido', 1, 'Apellido', 'Falta ingresar tu apellido.');
+
+        const tipoDoc = getTipoDocumento();
+        const docVal = (rutInput ? rutInput.value : '').trim();
+        if (!docVal) {
+            errors.push({
+                step: 1,
+                key: 'rut',
+                label: tipoDoc === 'pasaporte' ? 'Pasaporte' : 'RUT',
+                msg: tipoDoc === 'pasaporte' ? 'Falta ingresar tu número de pasaporte.' : 'Falta ingresar tu RUT.',
+                focusEl: rutInput
+            });
+        } else if (tipoDoc === 'pasaporte') {
+            if (!validarPasaporte(docVal)) {
+                errors.push({
+                    step: 1,
+                    key: 'rut',
+                    label: 'Pasaporte',
+                    msg: 'Debe tener entre 6 y 12 caracteres alfanuméricos (ej. AB123456).',
+                    focusEl: rutInput
+                });
+            }
+        } else if (validarRutMod11(docVal) !== true) {
+            errors.push({
+                step: 1,
+                key: 'rut',
+                label: 'RUT',
+                msg: 'El RUT no es válido (revisa el dígito verificador).',
+                focusEl: rutInput
+            });
+        }
+
+        const telVal = (telefonoInput ? telefonoInput.value : '').trim();
+        if (!telVal) {
+            errors.push({ step: 1, key: 'telefono', label: 'Teléfono', msg: 'Falta ingresar tu teléfono.', focusEl: telefonoInput });
+        } else if (!/^\d{8,9}$/.test(telVal)) {
+            errors.push({ step: 1, key: 'telefono', label: 'Teléfono', msg: 'Debe tener 8 o 9 dígitos numéricos.', focusEl: telefonoInput });
+        }
+
+        const mailVal = (correoInput ? correoInput.value : '').trim();
+        if (!mailVal) {
+            errors.push({ step: 1, key: 'correo', label: 'Correo electrónico', msg: 'Falta ingresar tu correo.', focusEl: correoInput });
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mailVal)) {
+            errors.push({ step: 1, key: 'correo', label: 'Correo electrónico', msg: 'Ingresa un correo válido (ej. maestro@dominio.cl).', focusEl: correoInput });
+        }
+
+        const dirVal = (direccionInput ? direccionInput.value : '').trim();
+        if (!dirVal) {
+            errors.push({ step: 1, key: 'direccion', label: 'Dirección particular', msg: 'Falta ingresar tu dirección particular.', focusEl: direccionInput });
+        } else if (!/[a-zA-ZáéíóúÁÉÍÓÚñÑ]/.test(dirVal) || !/\d/.test(dirVal)) {
+            errors.push({ step: 1, key: 'direccion', label: 'Dirección particular', msg: 'Debe incluir calle y numeración (ej. Av. O\'Higgins 450).', focusEl: direccionInput });
+        }
+
+        checkAlpha(especialidadInput, 'especialidad', 2, 'Especialidad principal', 'Falta indicar tu especialidad principal.');
+
+        const tarifaVal = Number(tarifaInput ? tarifaInput.value : 0);
+        if (!tarifaVal || tarifaVal < 1000) {
+            errors.push({ step: 2, key: 'tarifa_base', label: 'Tarifa base', msg: 'Ingresa una tarifa base desde $1.000 CLP.', focusEl: tarifaInput });
+        }
+
+        if (!servicioChecks.some(function (c) { return c.checked; })) {
+            errors.push({ step: 2, key: 'servicios', label: 'Servicios', msg: 'Selecciona al menos un servicio del catálogo.', focusEl: servicioChecks[0] });
+        }
+
+        if (!comunaChecks.some(function (c) { return c.checked; })) {
+            errors.push({ step: 2, key: 'comunas', label: 'Comunas', msg: 'Selecciona al menos una comuna donde trabajas.', focusEl: comunaChecks[0] });
+        }
+
+        const hasCarne = hasCarneExisting || Boolean(carneInput && carneInput.files && carneInput.files.length > 0);
+        if (!hasCarne) {
+            errors.push({ step: 3, key: 'foto_carne', label: 'Foto de documento / carné', msg: 'Falta adjuntar la foto de tu cédula o pasaporte (.jpg o .png).', focusEl: carneInput });
+        }
+
+        const hasAnt = hasAntExisting || Boolean(antInput && antInput.files && antInput.files.length > 0);
+        if (!hasAnt) {
+            errors.push({ step: 3, key: 'certificado_antecedentes', label: 'Certificado de antecedentes', msg: 'Falta adjuntar tu certificado de antecedentes.', focusEl: antInput });
+        }
+
+        const antDateStr = antVenceInput ? antVenceInput.value : '';
+        if (!antDateStr) {
+            errors.push({ step: 3, key: 'antecedentes_vence_el', label: 'Vigencia de antecedentes', msg: 'Falta indicar la fecha de vigencia de antecedentes.', focusEl: antVenceInput });
+        } else {
+            const parsedAnt = new Date(antDateStr + 'T00:00:00');
+            if (parsedAnt < today) {
+                errors.push({ step: 3, key: 'antecedentes_vence_el', label: 'Vigencia de antecedentes', msg: 'El certificado de antecedentes no puede estar vencido.', focusEl: antVenceInput });
+            }
+        }
+
+        if (requiresSec()) {
+            const secNum = (secNumeroInput ? secNumeroInput.value : '').trim();
+            if (!secNum) {
+                errors.push({ step: 3, key: 'sec_numero', label: 'Número de licencia SEC', msg: 'Obligatorio para Electricidad o Gas y calefont.', focusEl: secNumeroInput });
+            }
+            const secDateStr = secVenceInput ? secVenceInput.value : '';
+            if (!secDateStr) {
+                errors.push({ step: 3, key: 'sec_vence_el', label: 'Vencimiento licencia SEC', msg: 'Falta indicar la fecha de vencimiento SEC.', focusEl: secVenceInput });
+            } else {
+                const parsedSec = new Date(secDateStr + 'T00:00:00');
+                if (parsedSec < today) {
+                    errors.push({ step: 3, key: 'sec_vence_el', label: 'Vencimiento licencia SEC', msg: 'La licencia SEC debe estar vigente.', focusEl: secVenceInput });
+                }
+            }
+            const hasSec = hasSecExisting || Boolean(secFileInput && secFileInput.files && secFileInput.files.length > 0);
+            if (!hasSec) {
+                errors.push({ step: 3, key: 'archivo_sec', label: 'Documento licencia SEC', msg: 'Adjunta tu certificado o credencial SEC.', focusEl: secFileInput });
+            }
+        }
+
+        return errors;
+    }
+
+    function renderAllValidationErrors(errors) {
+        form.querySelectorAll('.form-group.is-field-invalid').forEach(function (g) {
+            g.classList.remove('is-field-invalid');
+        });
+        form.querySelectorAll('.js-field-error').forEach(function (el) {
+            el.remove();
+        });
+
+        const serverSummary = document.getElementById('server-error-summary');
+        if (serverSummary) serverSummary.hidden = true;
+
+        if (!clientSummary || !clientSummaryList || !clientSummaryTitle) return;
+        clientSummaryList.innerHTML = '';
+
+        clientSummaryTitle.textContent = errors.length === 1
+            ? 'Falta 1 campo por completar o corregir:'
+            : 'Faltan ' + errors.length + ' campos por completar o corregir (marcados en rojo):';
+
+        const stepsWithErrors = new Set();
+
+        errors.forEach(function (err) {
+            stepsWithErrors.add(err.step);
+            const group = form.querySelector('[data-field-group="' + err.key + '"]');
+            if (group) {
+                group.classList.add('is-field-invalid');
+                const p = document.createElement('p');
+                p.className = 'field-error-text js-field-error';
+                p.textContent = err.msg;
+                group.appendChild(p);
+            }
+
+            const li = document.createElement('li');
+            const jumpBtn = document.createElement('button');
+            jumpBtn.type = 'button';
+            jumpBtn.className = 'error-jump-link';
+            jumpBtn.innerHTML = '<strong>Paso ' + err.step + ' · ' + err.label + ':</strong> ' + err.msg;
+            jumpBtn.addEventListener('click', function () {
+                if (!showAllMode) setActiveStep(err.step, false);
+                if (err.focusEl) {
+                    err.focusEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    if (typeof err.focusEl.focus === 'function') err.focusEl.focus();
+                }
+            });
+            li.appendChild(jumpBtn);
+            clientSummaryList.appendChild(li);
+        });
+
+        clientSummary.hidden = false;
+        refreshTabErrorBadges();
+
+        // Si hay errores en más de 1 paso, mostrar todos los pasos juntos para que vea todo en rojo de una vez
+        if (stepsWithErrors.size > 1) {
+            setShowAllMode(true);
+        } else {
+            const onlyStep = Array.from(stepsWithErrors)[0] || 1;
+            setShowAllMode(false);
+            setActiveStep(onlyStep, false);
+        }
+
+        clientSummary.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    form.addEventListener('submit', function (e) {
+        enforceDocInputRules(true);
+        enforceTelefonoRules();
+        const errors = collectAllValidationErrors();
+        if (errors.length > 0) {
+            e.preventDefault();
+            renderAllValidationErrors(errors);
+        }
+    });
+
+    tabs.forEach(function (tab) {
+        const stepNum = Number(tab.getAttribute('data-step-target'));
+        const fs = form.querySelector('.wizard-step[data-step="' + stepNum + '"]');
+        if (fs && fs.getAttribute('data-has-error') === '1') {
+            tab.classList.add('has-error');
+        }
+        tab.addEventListener('click', function () {
+            if (showAllMode) setShowAllMode(false);
+            setActiveStep(stepNum, true);
+        });
+    });
+
+    form.querySelectorAll('[data-next-step]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            setActiveStep(Number(btn.getAttribute('data-next-step')), true);
+        });
+    });
+
+    form.querySelectorAll('[data-prev-step]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            setActiveStep(Number(btn.getAttribute('data-prev-step')), true);
+        });
+    });
+
+    if (toggleAllBtn) {
+        toggleAllBtn.addEventListener('click', function () {
+            setShowAllMode(!showAllMode);
+        });
+    }
+
+    if (secToggleBtn) {
+        secToggleBtn.addEventListener('click', function () {
+            secManualExpanded = !secManualExpanded;
+            syncSecSection();
+        });
+    }
+
+    if (toggleAllComunasBtn) {
+        toggleAllComunasBtn.addEventListener('click', function () {
+            const allSelected = comunaChecks.length > 0 && comunaChecks.every(function (c) { return c.checked; });
+            comunaChecks.forEach(function (cb) {
+                cb.checked = !allSelected;
+                syncCheckboxCard(cb);
+            });
+            clearFieldError('comunas');
+            syncCountsAndSummary();
+        });
+    }
+
+    docRadios.forEach(function (radio) {
+        radio.addEventListener('change', function () {
+            clearFieldError('rut');
+            syncDocTypeUI();
+        });
+    });
+
+    if (rutInput) {
+        rutInput.addEventListener('input', function () {
+            enforceDocInputRules(false);
+            updateRutHint();
+            clearFieldError('rut');
+            syncCountsAndSummary();
+        });
+        rutInput.addEventListener('blur', function () {
+            enforceDocInputRules(true);
+            updateRutHint();
+        });
+    }
+
+    if (telefonoInput) {
+        telefonoInput.addEventListener('input', function () {
+            enforceTelefonoRules();
+            clearFieldError('telefono');
+            syncCountsAndSummary();
+        });
+    }
+
+    servicioChecks.forEach(function (cb) {
+        cb.addEventListener('change', function () {
+            syncCheckboxCard(cb);
+            syncSecSection();
+            clearFieldError('servicios');
+            syncCountsAndSummary();
+        });
+    });
+
+    comunaChecks.forEach(function (cb) {
+        cb.addEventListener('change', function () {
+            syncCheckboxCard(cb);
+            clearFieldError('comunas');
+            syncCountsAndSummary();
+        });
+    });
+
+    [
+        [nombreInput, 'nombre'],
+        [apellidoInput, 'apellido'],
+        [correoInput, 'correo'],
+        [direccionInput, 'direccion'],
+        [especialidadInput, 'especialidad'],
+        [tarifaInput, 'tarifa_base'],
+        [antVenceInput, 'antecedentes_vence_el'],
+        [secNumeroInput, 'sec_numero'],
+        [secVenceInput, 'sec_vence_el']
+    ].forEach(function (pair) {
+        const el = pair[0];
+        const key = pair[1];
+        if (!el) return;
+        el.addEventListener('input', function () {
+            if (el === tarifaInput) updateTarifaHint();
+            if (el === especialidadInput) syncSecSection();
+            clearFieldError(key);
+            syncCountsAndSummary();
+        });
+        el.addEventListener('change', function () {
+            clearFieldError(key);
+            syncCountsAndSummary();
+        });
+    });
+
+    form.querySelectorAll('[data-upload-zone]').forEach(function (zone) {
+        const input = zone.querySelector('.upload-native-input');
+        const label = zone.querySelector('[data-upload-label]');
+        const meta = zone.querySelector('[data-upload-meta]');
+        const group = zone.closest('[data-field-group]');
+        const key = group ? group.getAttribute('data-field-group') : '';
+        if (!input) return;
+
+        input.addEventListener('change', function () {
+            const file = input.files && input.files[0];
+            if (file) {
+                zone.classList.add('has-file');
+                if (label) label.textContent = file.name;
+                if (meta) {
+                    const sizeKb = Math.max(1, Math.round(file.size / 1024));
+                    const sizeLabel = sizeKb >= 1024 ? (sizeKb / 1024).toFixed(1) + ' MB' : sizeKb + ' KB';
+                    meta.textContent = 'Listo para enviar · ' + sizeLabel;
+                }
+                if (key) clearFieldError(key);
+            } else {
+                zone.classList.remove('has-file');
+            }
+            syncCountsAndSummary();
+        });
+    });
+
+    const errorSteps = steps.filter(function (fs) {
+        return fs.getAttribute('data-has-error') === '1';
+    });
+
+    syncDocTypeUI();
+    enforceTelefonoRules();
+    updateTarifaHint();
+    syncSecSection();
+    syncCountsAndSummary();
+    refreshTabErrorBadges();
+
+    if (errorSteps.length > 1) {
+        setShowAllMode(true);
+    } else if (errorSteps.length === 1) {
+        setActiveStep(Number(errorSteps[0].getAttribute('data-step')), false);
+    } else {
+        setActiveStep(1, false);
+    }
+})();
+</script>
+{% endif %}
+{% endblock %}

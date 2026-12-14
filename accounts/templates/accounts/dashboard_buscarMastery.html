@@ -1,0 +1,192 @@
+{% extends 'accounts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Buscar maestros · Panel AlTiro{% endblock %}
+{% block role_name %}Cliente{% endblock %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'accounts/css/cliente.css' %}?v=20261214b">
+{% endblock %}
+
+{% block content %}
+<div class="heading">
+  <div>
+    <p class="eyebrow">BÚSQUEDA DE ESPECIALISTAS</p>
+    <h1>Buscar maestros verificados</h1>
+    <p>{{ criterio_orden }}</p>
+  </div>
+  <div class="panel-header-actions">
+    <a class="button secondary" href="{% url 'requests:crear_solicitud' %}">Nueva solicitud</a>
+  </div>
+</div>
+
+<nav class="panel-service-tabs" aria-label="Filtrar rápido por oficio">
+  <a href="{% url 'dashboard_buscar_maestros' %}" class="panel-service-tab {% if not filtros.oficio %}is-active{% endif %}">Todos</a>
+  {% for srv in servicios %}
+    <a href="{% url 'dashboard_buscar_maestros' %}?oficio={{ srv.nombre|urlencode }}" class="panel-service-tab {% if filtros.oficio == srv.nombre %}is-active{% endif %}">{{ srv.nombre }}</a>
+  {% endfor %}
+</nav>
+
+<div class="content-layout panel-search-layout">
+  <aside class="sidebar-filters">
+    <h2>Filtrar búsqueda</h2>
+    <form action="{% url 'dashboard_buscar_maestros' %}" method="GET" id="panel-filter-form">
+      <div class="filter-group">
+        <label for="oficio">Oficio o servicio</label>
+        <input type="text" id="oficio" name="oficio" value="{{ filtros.oficio }}" placeholder="Ej: Electricista, Gasfitería...">
+      </div>
+
+      <div class="filter-group">
+        <label for="comuna">Comuna</label>
+        <select id="comuna" name="comuna">
+          <option value="">Todas las comunas</option>
+          {% for c in comunas %}
+            <option value="{{ c.pk }}" {% if filtros.comuna == c.pk|stringformat:"s" or filtros.comuna == c.nombre %}selected{% endif %}>{{ c.nombre }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="horario">Fecha disponible</label>
+        <input type="date" id="horario" name="horario" value="{{ filtros.horario }}">
+      </div>
+
+      <div class="filter-group">
+        <label>Ordenar por</label>
+        <div class="radio-group">
+          <label class="radio-label">
+            <input type="radio" name="orden" value="evaluados" {% if orden == 'evaluados' %}checked{% endif %}>
+            Mejor evaluados
+          </label>
+          <label class="radio-label">
+            <input type="radio" name="orden" value="precio" {% if orden == 'precio' %}checked{% endif %}>
+            Menor precio
+          </label>
+          <label class="radio-label">
+            <input type="radio" name="orden" value="recientes" {% if orden == 'recientes' %}checked{% endif %}>
+            Recién incorporados
+          </label>
+        </div>
+      </div>
+
+      <div class="filter-submit-stack">
+        <button type="submit" class="btn-filter-apply">Aplicar filtros</button>
+        {% if filtros.oficio or filtros.comuna or filtros.horario %}
+          <a href="{% url 'dashboard_buscar_maestros' %}" class="btn-filter-clear">Limpiar filtros</a>
+        {% endif %}
+      </div>
+    </form>
+
+    <p class="filter-disclaimer">
+      Todos los maestros del listado tienen identidad verificada. Los oficios regulados muestran su licencia SEC vigente.
+    </p>
+  </aside>
+
+  <section class="results-container">
+    <div class="panel-results-bar">
+      <span class="results-count">
+        {{ maestros|length }} {% if maestros|length == 1 %}maestro disponible{% else %}maestros disponibles{% endif %}
+      </span>
+    </div>
+
+    {% if maestros|length == 0 %}
+      <div class="empty-state-card">
+        <h2>No encontramos maestros con esos filtros exactos</h2>
+        <p class="empty-description">
+          Prueba otra comuna u otro horario disponible, o déjanos tu correo para avisarte apenas se incorpore un especialista.
+        </p>
+
+        {% if sugerencias_otra_comuna %}
+          <div class="suggestions-box">
+            <h3>Sugerencias en otras comunas</h3>
+            {% for s in sugerencias_otra_comuna %}
+              <p>
+                <a href="{% url 'ficha_maestro' s.pk %}">{{ s.usuario.get_full_name|default:s.usuario.username }}</a>
+                · {{ s.especialidad }}
+                ({% for c in s.comunas.all %}{{ c.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %})
+              </p>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        {% if sugerencias_otro_horario %}
+          <div class="suggestions-box">
+            <h3>Sugerencias en otros horarios</h3>
+            {% for b in sugerencias_otro_horario %}
+              <p>
+                <a href="{% url 'ficha_maestro' b.maestro.pk %}">{{ b.maestro.usuario.get_full_name|default:b.maestro.usuario.username }}</a>
+                · {{ b.inicio|date:"d/m/Y H:i" }} - {{ b.fin|date:"H:i" }}
+              </p>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <div class="notify-box">
+          <h3>¿Te avisamos cuando haya un maestro en tu comuna?</h3>
+          <p>Solo te escribiremos cuando se habilite un profesional para tu solicitud, sin publicidad.</p>
+
+          <form action="{% url 'dashboard_buscar_maestros' %}" method="POST" class="notify-form">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="notificar_comuna">
+            <input type="hidden" name="oficio_notif" value="{{ filtros.oficio }}">
+            <div class="notify-inputs">
+              <select name="comuna_notif" class="select-comuna" required>
+                <option value="" disabled selected>¿En qué comuna?</option>
+                {% for c in comunas %}
+                  <option value="{{ c.pk }}">{{ c.nombre }}</option>
+                {% endfor %}
+              </select>
+
+              <div class="email-submit-group">
+                <input type="email" name="email" value="{{ user.email|default:'' }}" placeholder="tu@correo.cl" required>
+                <button type="submit" class="btn-notify btn-filter-apply">Avísenme</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    {% else %}
+      <div class="masters-container">
+        {% for m in maestros %}
+          <div class="panel-master-item">
+            <div class="master-card">
+              <div class="master-info">
+                <h2>
+                  <a href="{% url 'ficha_maestro' m.pk %}" class="master-name-link">
+                    {{ m.usuario.get_full_name|default:m.usuario.username }}
+                  </a>
+                </h2>
+                <p>{{ m.especialidad }}</p>
+                <div class="badge-row">
+                  {% if m.tiene_sec_vigente %}
+                    <span class="badge-pill badge-pill--sec">SEC vigente</span>
+                  {% endif %}
+                  <span class="badge-pill badge-pill--verified">Identidad verificada</span>
+                </div>
+              </div>
+              <div class="master-details">
+                <div class="meta-row">
+                  <span class="meta-label">Comunas:</span>
+                  <span class="meta-value">{% for c in m.comunas.all %}{{ c.nombre }}{% if not forloop.last %}, {% endif %}{% empty %}Sin cobertura{% endfor %}</span>
+                </div>
+                <div class="meta-row">
+                  <span class="meta-label">Desde:</span>
+                  <span class="meta-value tabular-nums">${{ m.precio_minimo|default:m.tarifa_base }}</span>
+                </div>
+                <div class="meta-row">
+                  <span class="meta-label">Evaluación:</span>
+                  <span class="meta-value tabular-nums">★ {{ m.promedio_nota|floatformat:1 }} ({{ m.total_evaluaciones }})</span>
+                </div>
+                <div class="master-card-actions">
+                  <a href="{% url 'ficha_maestro' m.pk %}" class="btn-ficha-outline">Ver ficha</a>
+                  <a href="{% url 'requests:crear_solicitud' %}?maestro_id={{ m.pk }}" class="btn-solicitar-panel">Solicitar</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

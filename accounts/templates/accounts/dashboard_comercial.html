@@ -1,0 +1,68 @@
+{% extends 'accounts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Panel Admin Comercial · AlTiro{% endblock %}
+{% block role_name %}Admin Comercial{% endblock %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="heading">
+  <div>
+    <p class="eyebrow">Gestión comercial y cobertura</p>
+    <h1>Panel Administrador Comercial</h1>
+    <p>Administra comunas oficiales, catálogo de servicios, tarifas referenciales y métricas de calidad.</p>
+  </div>
+  <a class="button" href="{% url 'comercial_catalogo' %}">Gestionar catálogo</a>
+</div>
+
+<div class="cards">
+  <article>
+    <strong>{{ total_comunas }}</strong>
+    <span>Comunas activas</span>
+  </article>
+  <article>
+    <strong>{{ total_servicios }}</strong>
+    <span>Servicios activos</span>
+  </article>
+  <article>
+    <strong>{{ total_maestros }}</strong>
+    <span>Maestros habilitados</span>
+  </article>
+  <article>
+    <strong>{{ promedio_eval }} / 5</strong>
+    <span>Calificación promedio ({{ total_eval }})</span>
+  </article>
+</div>
+
+<section class="panel">
+  <h2>Resumen del catálogo</h2>
+  {% for srv in servicios_lista %}
+    <div class="row">
+      <div>
+        <b>{{ srv.nombre }}</b>
+        <small>Tarifa ref.: ${{ srv.tarifa_referencial }} · {% if srv.requiere_sec %}Exige SEC{% else %}Sin requisito SEC{% endif %}</small>
+      </div>
+      <span class="status">{% if srv.activo %}Activo{% else %}Inactivo{% endif %}</span>
+    </div>
+  {% endfor %}
+  <a class="button secondary" href="{% url 'comercial_catalogo' %}">Editar servicios y comunas</a>
+</section>
+
+<section class="panel">
+  <h2>Evaluaciones recientes</h2>
+  {% for ev in evaluaciones_recientes %}
+    <div class="row">
+      <div>
+        <b>{{ ev.maestro }} · {{ ev.nota }}/5 estrellas</b>
+        <small>{{ ev.cliente.get_full_name|default:ev.cliente.username }}: {{ ev.comentario|default:"Sin comentario" }}</small>
+      </div>
+      <small>{{ ev.creada_en|date:'d/m/Y' }}</small>
+    </div>
+  {% empty %}
+    <p class="muted">Aún no hay evaluaciones registradas.</p>
+  {% endfor %}
+</section>
+{% endblock %}

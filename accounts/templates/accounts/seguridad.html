@@ -1,0 +1,63 @@
+{% extends 'accounts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Seguridad y cuenta · AlTiro{% endblock %}
+{% block role_name %}{{ rol|title }}{% endblock %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="heading">
+  <div>
+    <p class="eyebrow">CUENTA Y CONTRASEÑA</p>
+    <h1>Seguridad y datos personales</h1>
+    <p>Actualiza tu comuna, teléfono y contraseña (se notificará por correo ante cualquier cambio).</p>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;">
+  <section class="panel">
+    <h2>Datos de contacto</h2>
+    <form method="post" class="tarjeta-formulario" style="padding:0;border:0;box-shadow:none;">
+      {% csrf_token %}
+      <input type="hidden" name="accion" value="perfil">
+      <div class="campo-grupo">
+        <label for="telefono">Teléfono (máx. 9 dígitos)</label>
+        <input type="tel" id="telefono" name="telefono" maxlength="9" inputmode="numeric" pattern="[0-9]{8,9}" value="{{ altiro.telefono|default:'' }}">
+      </div>
+      <div class="campo-grupo">
+        <label for="comuna_id">Comuna oficial</label>
+        <select id="comuna_id" name="comuna_id">
+          {% for com in comunas %}
+            <option value="{{ com.pk }}" {% if altiro and altiro.comuna_oficial_id == com.pk %}selected{% endif %}>{{ com.nombre }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn-enviar-solicitud" style="min-height:44px;">Guardar contacto</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>Cambiar contraseña</h2>
+    <form method="post" class="tarjeta-formulario" style="padding:0;border:0;box-shadow:none;">
+      {% csrf_token %}
+      <input type="hidden" name="accion" value="password">
+      <div class="campo-grupo">
+        <label for="current_password">Contraseña actual</label>
+        <input type="password" id="current_password" name="current_password" required>
+      </div>
+      <div class="campo-grupo">
+        <label for="new_password">Nueva contraseña (mín. 8 caracteres)</label>
+        <input type="password" id="new_password" name="new_password" required>
+      </div>
+      <div class="campo-grupo">
+        <label for="confirm_password">Confirmar nueva contraseña</label>
+        <input type="password" id="confirm_password" name="confirm_password" required>
+      </div>
+      <button type="submit" class="btn-enviar-solicitud" style="min-height:44px;">Actualizar contraseña</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

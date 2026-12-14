@@ -1,0 +1,37 @@
+{% extends 'accounts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Mi Buzón de Correos · AlTiro{% endblock %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="heading">
+  <div>
+    <p class="eyebrow">NOTIFICACIONES PERSONALES</p>
+    <h1>Buzón de correos</h1>
+    <p>Mostrando únicamente notificaciones enviadas a <strong>{{ email_usuario|default:"tu cuenta" }}</strong>.</p>
+  </div>
+  <a href="{% url 'dashboard' %}" class="button">Volver al resumen</a>
+</div>
+
+{% for correo in correos %}
+<article class="panel buzon-card">
+  <div class="buzon-card-header">
+    <div>
+      <span class="status">{{ correo.evento }}</span>
+      <h2 class="buzon-subject">{{ correo.asunto }}</h2>
+    </div>
+    <small>{{ correo.enviado_en|date:"d/m/Y H:i" }}</small>
+  </div>
+  <p class="muted buzon-meta">Para: {{ correo.destinatario }} · Adjuntos: {{ correo.adjuntos_count }}</p>
+  <pre class="buzon-body">{{ correo.cuerpo_texto }}</pre>
+</article>
+{% empty %}
+<div class="panel buzon-empty">
+  <p class="muted">Tu buzón está vacío por ahora. Aquí aparecerán tus notificaciones y enlaces de AlTiro.</p>
+</div>
+{% endfor %}
+{% endblock %}

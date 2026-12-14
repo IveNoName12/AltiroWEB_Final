@@ -1,0 +1,343 @@
+{% extends 'accounts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Solicitud #{{ solicitud.pk }} · AlTiro{% endblock %}
+{% block role_name %}{% if es_maestro %}Maestro{% else %}Cliente{% endif %}{% endblock %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="heading">
+  <div>
+    <p class="eyebrow">DETALLE DE SOLICITUD #{{ solicitud.pk }}</p>
+    <h1>{{ solicitud.servicio.nombre }} · {{ solicitud.comuna.nombre }}</h1>
+    <p>Estado actual: <strong>{{ solicitud.get_estado_display }}</strong> · Precio publicado: <strong>${{ solicitud.precio_publicado }}</strong></p>
+  </div>
+  <a class="btn-volver-panel" href="{% if es_maestro %}{% url 'requests:cotizaciones_maestro' %}{% else %}{% url 'requests:mis_solicitudes' %}{% endif %}">← Volver al listado</a>
+</div>
+
+<section class="panel">
+  <h2>Información de la solicitud</h2>
+  <div class="row">
+    <div>
+      <b>Descripción</b>
+      <small>{{ solicitud.descripcion }}</small>
+    </div>
+    <span class="status">{{ solicitud.get_estado_display }}</span>
+  </div>
+  {% if solicitud.bloque %}
+  <div class="row">
+    <div>
+      <b>Horario reservado</b>
+      <small>{{ solicitud.bloque.inicio|date:"d/m/Y H:i" }} - {{ solicitud.bloque.fin|date:"H:i" }}</small>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if mostrar_contacto_cliente %}
+  <div class="row">
+    <div>
+      <b>Datos de contacto del cliente</b>
+      <small>
+        {{ solicitud.cliente.get_full_name|default:solicitud.cliente.username }} ·
+        {{ solicitud.cliente.email }} ·
+        Tel: {{ solicitud.cliente.perfil_altiro.telefono|default:"No registrado" }} ·
+        Dirección: {{ solicitud.direccion }}
+      </small>
+    </div>
+  </div>
+  {% else %}
+  <div class="row">
+    <div>
+      <b>Privacidad del cliente protegida (RQ-16)</b>
+      <small>El nombre, correo, teléfono y dirección exacta se mostrarán automáticamente cuando aceptes esta solicitud.</small>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if solicitud.motivo_cierre %}
+  <div class="row">
+    <div>
+      <b>Motivo de cierre</b>
+      <small>{{ solicitud.motivo_cierre }}</small>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if es_maestro and solicitud.estado == 'pendiente' %}
+  <div class="action-bar-wrap">
+    <form method="post" action="{% url 'requests:responder_solicitud' solicitud.pk 'aceptar' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn-aprove">Aceptar solicitud</button>
+    </form>
+    <form method="post" action="{% url 'requests:responder_solicitud' solicitud.pk 'rechazar' %}" class="inline-action-form">
+      {% csrf_token %}
+      <input type="text" name="motivo" placeholder="Motivo del rechazo (opcional)" class="inline-input">
+      <button type="submit" class="btn-reject">Rechazar</button>
+    </form>
+  </div>
+  {% endif %}
+
+  {% if es_cliente and solicitud.estado == 'pendiente' or es_cliente and solicitud.estado == 'aceptada' %}
+  <div class="action-bar-wrap">
+    <form method="post" action="{% url 'requests:cancelar_solicitud' solicitud.pk %}" class="inline-action-form">
+      {% csrf_token %}
+      <input type="text" name="motivo" placeholder="Motivo de cancelación" class="inline-input">
+      <button type="submit" class="btn-reject">Cancelar solicitud</button>
+    </form>
+  </div>
+  {% endif %}
+</section>
+
+{% if orden %}
+<section class="panel">
+  <h2>Orden #{{ orden.pk }} · Acuerdo de precio final</h2>
+  <div class="row">
+    <div>
+      <b>Estado de la orden: {{ orden.get_estado_display }}</b>
+      <small>
+        Publicado: ${{ orden.monto }}
+        {% if orden.precio_final_propuesto %} · Propuesto final: ${{ orden.precio_final_propuesto }}{% endif %}
+        {% if orden.precio_final_acordado %} · Acordado final: ${{ orden.precio_final_acordado }}{% endif %}
+      </small>
+      {% if orden.motivo_objecion %}
+        <small class="text-danger">Última objeción: {{ orden.motivo_objecion }}</small>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if es_maestro and orden.estado in 'aceptada en_curso precio_objetado' %}
+    <form method="post" action="{% url 'requests:proponer_precio_final' orden.pk %}" class="inline-action-form action-bar-wrap">
+      {% csrf_token %}
+      <input type="number" name="precio_final" min="1" placeholder="Precio final ($)" required class="inline-input">
+      <input type="text" name="comentario" placeholder="Detalle del cobro final" class="inline-input inline-input--grow">
+      <button type="submit" class="btn-enviar-solicitud">Proponer precio final</button>
+    </form>
+  {% endif %}
+
+  {% if es_cliente and orden.estado == 'precio_propuesto' %}
+    <div class="action-bar-wrap">
+      <form method="post" action="{% url 'requests:resolver_precio_final' orden.pk 'aprobar' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn-aprove">Aprobar precio final (${{ orden.precio_final_propuesto }})</button>
+      </form>
+      <form method="post" action="{% url 'requests:resolver_precio_final' orden.pk 'objetar' %}" class="inline-action-form">
+        {% csrf_token %}
+        <input type="text" name="motivo" required placeholder="Indica por qué objetas el precio..." class="inline-input inline-input--grow">
+        <button type="submit" class="btn-reject">Objetar precio</button>
+      </form>
+    </div>
+  {% endif %}
+
+  {% if historial_precios %}
+    <div class="price-history-list">
+      <strong>Historial de precios:</strong>
+      {% for h in historial_precios %}
+        <div class="price-history-item">
+          {{ h.creado_en|date:"d/m/Y H:i" }} · <strong>{{ h.accion }}</strong>
+          {% if h.monto %} (${{ h.monto }}){% endif %} — {{ h.comentario }}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>
+
+{% if orden.estado == 'finalizada' %}
+<section class="panel">
+  <h2>Evaluación del servicio</h2>
+  {% if evaluacion %}
+    <p><strong>Calificación registrada:</strong> ★ {{ evaluacion.nota }}/5</p>
+    <p class="muted">{{ evaluacion.comentario|default:"Sin comentario adicional." }}</p>
+  {% elif es_cliente %}
+    <form method="post" action="{% url 'requests:evaluar_orden' orden.pk %}" class="tarjeta-formulario tarjeta-formulario--flat">
+      {% csrf_token %}
+      <div class="campo-grupo">
+        <label for="nota">Nota (1 a 5 estrellas)</label>
+        <select id="nota" name="nota" required>
+          <option value="5">5 - Excelente</option>
+          <option value="4">4 - Muy bueno</option>
+          <option value="3">3 - Aceptable</option>
+          <option value="2">2 - Regular</option>
+          <option value="1">1 - Deficiente</option>
+        </select>
+      </div>
+      <div class="campo-grupo">
+        <label for="comentario_eval">Comentario sobre el trabajo</label>
+        <textarea id="comentario_eval" name="comentario" rows="3" placeholder="Cuéntale a otros vecinos cómo fue tu experiencia..."></textarea>
+      </div>
+      <div class="acciones-formulario">
+        <button type="submit" class="btn-enviar-solicitud">Publicar evaluación</button>
+      </div>
+    </form>
+  {% else %}
+    <p class="muted">El cliente aún no ha publicado su evaluación.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endif %}
+
+<section class="panel chat-panel" id="chat-privado">
+  <div class="chat-header">
+    <div>
+      <h2>Chat privado de la solicitud</h2>
+      <p class="muted">Conversación directa entre cliente y maestro con notificación al buzón y correo.</p>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <span class="status" id="chat-msg-count">{{ mensajes_chat|length }} mensaje{{ mensajes_chat|length|pluralize }}</span>
+      <a href="{% url 'requests:chat_solicitud' solicitud.pk %}" class="btn-volver-panel">Abrir en Mensajes</a>
+    </div>
+  </div>
+
+  <div
+    class="chat-thread"
+    id="chat-thread"
+    data-mensajes-url="{% url 'requests:mensajes_json' solicitud.pk %}"
+    data-last-id="{% with ultimo=mensajes_chat.last %}{% if ultimo %}{{ ultimo.pk }}{% else %}0{% endif %}{% endwith %}"
+  >
+    {% for m in mensajes_chat %}
+      <article class="chat-message {% if m.autor_id == user.id %}chat-message--mine{% else %}chat-message--theirs{% endif %}" data-msg-id="{{ m.pk }}">
+        <header class="chat-meta">
+          <strong class="chat-author">
+            {% if m.autor_id == user.id %}
+              Tú
+            {% elif m.autor_id == solicitud.cliente_id %}
+              Cliente{% if mostrar_contacto_cliente %} ({{ solicitud.cliente.first_name|default:solicitud.cliente.username }}){% endif %}
+            {% else %}
+              Maestro ({{ m.autor.get_full_name|default:m.autor.username }})
+            {% endif %}
+          </strong>
+          <time class="chat-time">{{ m.creado_en|date:"d/m/Y H:i" }}</time>
+        </header>
+        <p class="chat-bubble-text">{{ m.contenido|linebreaksbr }}</p>
+      </article>
+    {% empty %}
+      <div class="chat-empty" id="chat-empty-state">
+        <p class="muted">Aún no hay mensajes en esta conversación. Escribe el primero abajo para coordinar detalles.</p>
+      </div>
+    {% endfor %}
+  </div>
+
+  <form method="post" action="{% url 'requests:enviar_mensaje' solicitud.pk %}" class="chat-composer" id="detalle-chat-form">
+    {% csrf_token %}
+    <input type="text" name="contenido" id="detalle-chat-input" required maxlength="1000" autocomplete="off" placeholder="Escribe un mensaje para coordinar..." class="chat-input">
+    <button type="submit" class="btn-enviar-solicitud" id="detalle-chat-btn">Enviar mensaje</button>
+  </form>
+</section>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var thread = document.getElementById("chat-thread");
+  var form = document.getElementById("detalle-chat-form");
+  var input = document.getElementById("detalle-chat-input");
+  var sendBtn = document.getElementById("detalle-chat-btn");
+  var countBadge = document.getElementById("chat-msg-count");
+
+  if (thread) {
+    thread.scrollTop = thread.scrollHeight;
+  }
+
+  function appendDetalleBubble(m) {
+    if (!thread || !m || !m.id) return;
+    if (thread.querySelector('[data-msg-id="' + m.id + '"]')) return;
+
+    var emptyState = document.getElementById("chat-empty-state");
+    if (emptyState) emptyState.remove();
+
+    var nearBottom = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 120;
+    var art = document.createElement("article");
+    art.className = "chat-message " + (m.es_mio ? "chat-message--mine" : "chat-message--theirs");
+    art.setAttribute("data-msg-id", String(m.id));
+
+    var head = document.createElement("header");
+    head.className = "chat-meta";
+    var strong = document.createElement("strong");
+    strong.className = "chat-author";
+    strong.textContent = m.es_mio ? "Tú" : (m.autor || "Contacto");
+    var time = document.createElement("time");
+    time.className = "chat-time";
+    time.textContent = m.hora || "";
+    head.appendChild(strong);
+    head.appendChild(time);
+
+    var p = document.createElement("p");
+    p.className = "chat-bubble-text";
+    p.textContent = m.contenido;
+
+    art.appendChild(head);
+    art.appendChild(p);
+    thread.appendChild(art);
+
+    var curLast = parseInt(thread.getAttribute("data-last-id") || "0", 10);
+    if (m.id > curLast) {
+      thread.setAttribute("data-last-id", String(m.id));
+    }
+    if (countBadge) {
+      var total = thread.querySelectorAll(".chat-message").length;
+      countBadge.textContent = total + (total === 1 ? " mensaje" : " mensajes");
+    }
+    if (m.es_mio || nearBottom) {
+      thread.scrollTop = thread.scrollHeight;
+    }
+  }
+
+  function pollDetalle() {
+    if (!thread || document.hidden) return;
+    var url = thread.getAttribute("data-mensajes-url");
+    if (!url) return;
+    var lastId = thread.getAttribute("data-last-id") || "0";
+
+    fetch(url + "?after_id=" + encodeURIComponent(lastId), {
+      headers: { "X-Requested-With": "XMLHttpRequest" },
+      credentials: "same-origin"
+    })
+      .then(function (resp) { return resp.ok ? resp.json() : null; })
+      .then(function (data) {
+        if (!data || !data.ok || !Array.isArray(data.mensajes)) return;
+        data.mensajes.forEach(appendDetalleBubble);
+      })
+      .catch(function () {});
+  }
+
+  var isSending = false;
+  if (form && input && thread && window.fetch) {
+    form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      if (!input.value.trim() || isSending) return;
+      isSending = true;
+      if (sendBtn) sendBtn.disabled = true;
+
+      var body = new FormData(form);
+      body.set("ajax", "1");
+
+      fetch(form.getAttribute("action"), {
+        method: "POST",
+        headers: { "X-Requested-With": "XMLHttpRequest" },
+        body: body,
+        credentials: "same-origin"
+      })
+        .then(function (resp) { return resp.ok ? resp.json() : null; })
+        .then(function (data) {
+          if (!data || !data.ok) return;
+          var m = data.mensaje;
+          m.es_mio = true;
+          appendDetalleBubble(m);
+          input.value = "";
+          input.focus();
+        })
+        .catch(function () {})
+        .finally(function () {
+          isSending = false;
+          if (sendBtn) sendBtn.disabled = false;
+        });
+    });
+  }
+
+  setInterval(pollDetalle, 2000);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) pollDetalle();
+  });
+});
+</script>
+{% endblock %}

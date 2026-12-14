@@ -1,0 +1,65 @@
+{% extends 'accounts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Panel del cliente · AlTiro{% endblock %}
+{% block role_name %}Cliente{% endblock %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'accounts/css/cliente.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="heading">
+  <div>
+    <p class="eyebrow">Área del cliente</p>
+    <h1>Hola, {{ usuario.first_name|default:usuario.username }}</h1>
+    <p>Solicita un servicio, chatea con tu maestro y revisa el precio final de cada orden.</p>
+  </div>
+  <a class="button" href="{% url 'requests:crear_solicitud' %}">Nueva solicitud</a>
+</div>
+
+<div class="cards">
+  <article>
+    <strong>{{ solicitudes|length }}</strong>
+    <span>Solicitudes recientes</span>
+  </article>
+  <article>
+    <strong>{{ cotizaciones }}</strong>
+    <span>Solicitudes pendientes</span>
+  </article>
+  <article>
+    <strong>{{ ordenes|length }}</strong>
+    <span>Órdenes recientes</span>
+  </article>
+</div>
+
+<section id="solicitudes" class="panel">
+  <h2>Mis solicitudes</h2>
+  {% for solicitud in solicitudes %}
+    <div class="row">
+      <div>
+        <b><a href="{% url 'requests:detalle_solicitud' solicitud.pk %}" style="color:#1769e0;text-decoration:none;">#{{ solicitud.pk }} · {{ solicitud.servicio.nombre }}</a></b>
+        <small>{{ solicitud.comuna.nombre }} · ${{ solicitud.precio_publicado }} · {{ solicitud.creada_en|date:'d/m/Y H:i' }}</small>
+      </div>
+      <span class="status">{{ solicitud.get_estado_display }}</span>
+    </div>
+  {% empty %}
+    <p class="muted">Todavía no tienes solicitudes. Publica tu primera solicitud desde el botón "Nueva solicitud".</p>
+  {% endfor %}
+</section>
+
+<section id="ordenes" class="panel">
+  <h2>Mis órdenes</h2>
+  {% for orden in ordenes %}
+    <div class="row">
+      <div>
+        <b><a href="{% url 'requests:detalle_solicitud' orden.solicitud_id %}" style="color:#1769e0;text-decoration:none;">Orden #{{ orden.id }} · {{ orden.solicitud.servicio.nombre }}</a></b>
+        <small>{{ orden.maestro }} · ${{ orden.precio_final_acordado|default:orden.monto }}</small>
+      </div>
+      <span class="status">{{ orden.get_estado_display }}</span>
+    </div>
+  {% empty %}
+    <p class="muted">Las órdenes aceptadas aparecerán aquí.</p>
+  {% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends 'accounts/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Mis órdenes · AlTiro{% endblock %}
+{% block role_name %}{{ rol|title }}{% endblock %}
+
+{% block style %}
+<link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="heading">
+  <div>
+    <p class="eyebrow">ÓRDENES DE TRABAJO</p>
+    <h1>Historial de órdenes</h1>
+  </div>
+</div>
+
+<section class="panel">
+  {% for o in ordenes %}
+    <div class="row">
+      <div>
+        <b><a href="{% url 'requests:detalle_solicitud' o.solicitud_id %}" style="color:#1769e0;text-decoration:none;">Orden #{{ o.pk }} · {{ o.solicitud.servicio.nombre }}</a></b>
+        <small>{{ o.solicitud.comuna.nombre }} · Monto: ${{ o.precio_final_acordado|default:o.monto }}</small>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="status">{{ o.get_estado_display }}</span>
+        <a href="{% url 'requests:detalle_solicitud' o.solicitud_id %}" class="button secondary" style="margin-top:0;">Abrir</a>
+      </div>
+    </div>
+  {% empty %}
+    <p class="muted">No hay órdenes registradas.</p>
+  {% endfor %}
+</section>
+{% endblock %}
